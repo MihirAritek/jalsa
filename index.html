@@ -58,6 +58,21 @@
   #cdOver { position:absolute; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none; z-index:5; font-weight:800; color:#fff; text-shadow:0 0 40px #000, 0 0 10px #000; font-size:clamp(90px, 20vw, 420px); line-height:1; }
   #cdOver.small { align-items:flex-start; justify-content:flex-end; font-size:30px; padding:14px 18px; }
   #cdInfo { color:var(--accent); font-size:13px; }
+  .desk { margin-top:18px; }
+  .deskrow { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
+  .knobs { display:flex; gap:10px; }
+  .knob { width:74px; text-align:center; user-select:none; touch-action:none; cursor:ns-resize; outline:none; }
+  .knob svg { width:64px; height:64px; display:block; margin:0 auto; }
+  .knob b { display:block; font-size:10px; letter-spacing:1.5px; color:var(--dim); font-weight:600; }
+  .knob i { font-style:normal; font-size:12px; font-variant-numeric:tabular-nums; }
+  .knob:focus-visible svg { filter:drop-shadow(0 0 5px var(--accent2)); }
+  .hold { display:flex; flex-direction:column; gap:8px; }
+  .hold button { width:78px; padding:11px 0; font-weight:700; touch-action:none; user-select:none; }
+  .hold button.down { background:var(--accent); color:#1a0612; border-color:var(--accent); }
+  .pads { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; flex:1; min-width:270px; }
+  .pad { padding:16px 4px 12px; font-weight:700; border-radius:10px; background:#221d33; border-top:3px solid var(--pc); position:relative; user-select:none; }
+  .pad small { position:absolute; top:2px; left:6px; font-size:10px; color:var(--dim); font-weight:400; }
+  .pad.hit { background:var(--pc); color:#12101a; }
   .sub { color:var(--dim); font-size:12px; margin-top:6px; }
 </style>
 </head>
@@ -101,7 +116,23 @@
         <button id="cdCancel" style="display:none">Cancel countdown</button>
         <span id="cdInfo"></span>
       </div>
-      <div class="sub">Keyboard: Space = pause / play, → = next song, ← = previous song.</div>
+      <div class="sub">Keyboard: Space = pause / play, → = next song, ← = previous song, 1 to 8 = sound effects.</div>
+    </div>
+    <div class="panel desk">
+      <h2>DJ desk</h2>
+      <div class="deskrow">
+        <div class="knobs">
+          <div class="knob" id="kVol" tabindex="0" title="Music volume. Drag up or down, or use the mouse wheel."></div>
+          <div class="knob" id="kFx" tabindex="0" title="Sound-effect volume. Drag up or down, or use the mouse wheel."></div>
+          <div class="knob" id="kFade" tabindex="0" title="Normal blend between songs, in seconds. Drag up or down, or use the mouse wheel."></div>
+        </div>
+        <div class="hold">
+          <button id="hDip" title="Hold to drop the music low so you can talk over it">Dip</button>
+          <button id="hCut" title="Hold to cut the music out completely; let go to slam it back in">Cut</button>
+        </div>
+        <div class="pads" id="pads"></div>
+      </div>
+      <div class="sub">Tap a pad to fire a sound over the music. Hold Dip to talk over the music, hold Cut to drop it out.</div>
     </div>
   </section>
   <section>
@@ -124,7 +155,9 @@
 const $ = s => document.querySelector(s);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 let tracks = load('pm_tracks', []);
-let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100 }, load('pm_cfg', {}));
+let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80 }, load('pm_cfg', {}));
+let duck = 1;                                  // 1 = normal, lower while Dip or Cut is held
+const outVol = () => cfg.vol * duck;           // the music volume actually sent to the players
 const save = () => { localStorage.setItem('pm_tracks', JSON.stringify(tracks)); localStorage.setItem('pm_cfg', JSON.stringify(cfg)); };
 
 let players = [], readyCount = 0, active = 0, cur = -1, trans = null, fails = 0;
@@ -323,7 +356,7 @@ function go(i, fade, o = {}) {
   const t = tracks[i];
   trans = { from, to, dur, idx: i, started: false, lastT: 0, timer: setTimeout(() => watch(i), 12000) };
   if (!playing) showLayer(1 - active);   // nothing is playing yet, so show the incoming player (an advert may come first)
-  to.setVolume(dur > 0 ? 0 : cfg.vol);
+  to.setVolume(dur > 0 ? 0 : outVol());
   to.loadVideoById({ videoId: t.vid, startSeconds: t.start || 0 });
   cur = i; renderList();
 }
@@ -336,14 +369,14 @@ function begin() {            // the incoming song has really started
   const t0 = performance.now();
   tr.ramp = setInterval(() => {
     const k = Math.min(1, (performance.now() - t0) / (tr.dur * 1000));
-    tr.to.setVolume(cfg.vol * k); tr.from.setVolume(cfg.vol * (1 - k));
+    tr.to.setVolume(outVol() * k); tr.from.setVolume(outVol() * (1 - k));
     if (k >= 1) settle();
   }, 60);
 }
 function settle() {
   const tr = trans; if (!tr) return;
   clearTimeout(tr.timer); clearInterval(tr.ramp);
-  if (tr.started) { if (tr.from) tr.from.stopVideo(); tr.to.setVolume(cfg.vol); }
+  if (tr.started) { if (tr.from) tr.from.stopVideo(); tr.to.setVolume(outVol()); }
   else tr.to.stopVideo();
   trans = null;
 }
@@ -402,9 +435,10 @@ document.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); $('#bPause').click(); }
   if (e.code === 'ArrowRight') $('#bNext').click();
   if (e.code === 'ArrowLeft') $('#bPrev').click();
+  if (/^(Digit|Numpad)[1-8]$/.test(e.code) && !e.repeat) firePad(Number(e.code.slice(-1)) - 1);
 });
 $('#cFade').value = cfg.fade; $('#cLen').value = cfg.len; $('#cLoop').checked = cfg.loop; $('#cVol').value = cfg.vol;
-$('#cFade').onchange = e => { cfg.fade = Math.max(0, Number(e.target.value) || 0); save(); renderList(); };
+$('#cFade').onchange = e => { cfg.fade = Math.max(0, Number(e.target.value) || 0); save(); renderList(); knobs.kFade.draw(); };
 $('#cLen').onchange = e => { cfg.len = Math.max(0, Number(e.target.value) || 0); save(); };
 $('#cLoop').onchange = e => { cfg.loop = e.target.checked; save(); renderUpNext(); };
 $('#cShuf').checked = cfg.shuffle;
@@ -436,7 +470,7 @@ function fireCd() {
   const i = tracks.indexOf(c.track); if (i < 0) return;
   if (c.ready && !trans) {
     const from = cur >= 0 ? players[active] : null;
-    c.player.setVolume(cfg.vol); c.player.playVideo();
+    c.player.setVolume(outVol()); c.player.playVideo();
     if (from && from !== c.player) from.stopVideo();
     const prev = tracks[cur]; if (prev && prev !== c.track) hist.push(prev);
     active = players.indexOf(c.player); showLayer(active); cur = i; seqTrack = c.track; seen.add(c.track); fails = 0; renderList();
@@ -454,9 +488,130 @@ setInterval(() => {
   $('#cdInfo').textContent = '"' + (cd.track.title || cd.track.vid).slice(0, 30) + '" starts at ' + cd.label + ', in ' + left;
   if (s <= 60) { o.style.display = 'flex'; o.className = s <= 10 ? '' : 'small'; o.textContent = s <= 10 ? s : fmt(s); } else o.style.display = 'none';
 }, 200);
-$('#cVol').oninput = e => { cfg.vol = Number(e.target.value); save(); if (!trans && players[active] && players[active].setVolume) players[active].setVolume(cfg.vol); };
+const applyVol = () => { if (!trans && players[active] && players[active].setVolume) players[active].setVolume(outVol()); };
+$('#cVol').oninput = e => { cfg.vol = Number(e.target.value); save(); applyVol(); knobs.kVol.draw(); };
 async function keepAwake() { try { await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cur >= 0) keepAwake(); });
+
+// ---------- DJ desk: knobs ----------
+const knobs = {};
+function makeKnob(id, o) {     // o = { label, min, max, step, get, set, show }
+  const el = $('#' + id);
+  const pt = (r, deg) => { const a = deg * Math.PI / 180; return (32 + r * Math.sin(a)).toFixed(1) + ' ' + (32 - r * Math.cos(a)).toFixed(1); };
+  const arc = (a, b) => `M${pt(25, a)} A25 25 0 ${b - a > 180 ? 1 : 0} 1 ${pt(25, b)}`;
+  const draw = () => {
+    const f = (o.get() - o.min) / (o.max - o.min), a = -135 + 270 * f;
+    el.innerHTML = `<svg viewBox="0 0 64 64"><path d="${arc(-135, 135)}" fill="none" stroke="#322d45" stroke-width="5" stroke-linecap="round"/>` +
+      (f > 0.004 ? `<path d="${arc(-135, a)}" fill="none" stroke="${o.color}" stroke-width="5" stroke-linecap="round"/>` : '') +
+      `<circle cx="32" cy="32" r="17" fill="#2b2640" stroke="#463f61"/><path d="M${pt(6, a)} L${pt(15, a)}" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><b>${o.label}</b><i>${o.show(o.get())}</i>`;
+  };
+  const put = v => { v = Math.round(Math.min(o.max, Math.max(o.min, v)) / o.step) * o.step; if (v !== o.get()) { o.set(v); draw(); } };
+  let y0 = null, v0 = 0;
+  el.addEventListener('pointerdown', e => { y0 = e.clientY; v0 = o.get(); try { el.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); el.focus(); });
+  el.addEventListener('pointermove', e => { if (y0 != null) put(v0 + (y0 - e.clientY) / 140 * (o.max - o.min)); });
+  const up = () => { y0 = null; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); put(o.get() + (e.deltaY < 0 ? 1 : -1) * o.step * (o.wheel || 1)); }, { passive: false });
+  el.addEventListener('keydown', e => { if (e.code === 'ArrowUp' || e.code === 'ArrowRight') { put(o.get() + o.step); e.preventDefault(); e.stopPropagation(); } if (e.code === 'ArrowDown' || e.code === 'ArrowLeft') { put(o.get() - o.step); e.preventDefault(); e.stopPropagation(); } });
+  knobs[id] = { draw }; draw();
+}
+makeKnob('kVol', { label: 'MUSIC', color: '#ff4f9a', min: 0, max: 100, step: 1, wheel: 5, get: () => cfg.vol, set: v => { cfg.vol = v; $('#cVol').value = v; save(); applyVol(); }, show: v => v + '%' });
+makeKnob('kFx', { label: 'EFFECTS', color: '#ffb400', min: 0, max: 100, step: 1, wheel: 5, get: () => cfg.fx, set: v => { cfg.fx = v; save(); if (fxOut) fxOut.gain.value = v / 100; }, show: v => v + '%' });
+makeKnob('kFade', { label: 'BLEND', color: '#22d3c5', min: 0, max: 15, step: 1, get: () => Number(cfg.fade) || 0, set: v => { cfg.fade = v; $('#cFade').value = v; save(); renderList(); }, show: v => v + ' sec' });
+
+// ---------- DJ desk: Dip and Cut (hold) ----------
+function holdButton(id, level) {
+  const b = $('#' + id);
+  const on = e => { duck = level; b.classList.add('down'); applyVol(); try { b.setPointerCapture(e.pointerId); } catch {} };
+  const off = () => { if (!b.classList.contains('down')) return; duck = 1; b.classList.remove('down'); applyVol(); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('blur', off);
+}
+holdButton('hDip', 0.2); holdButton('hCut', 0);
+
+// ---------- DJ desk: sound effects, made by the browser itself (no sound files) ----------
+let AC = null, fxOut = null;
+function audio() {
+  if (!AC) {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    fxOut = AC.createGain(); const comp = AC.createDynamicsCompressor(); fxOut.connect(comp); comp.connect(AC.destination);
+  }
+  if (AC.state === 'suspended') AC.resume();
+  fxOut.gain.value = cfg.fx / 100; return AC;
+}
+function shape(g, t, attack, hold, release, peak) {      // volume shape of one sound
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + attack);
+  g.gain.setValueAtTime(peak, t + attack + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + hold + release);
+}
+function hiss(c, t, sec) {                                // a burst of noise
+  const b = c.createBuffer(1, Math.ceil(c.sampleRate * sec), c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const n = c.createBufferSource(); n.buffer = b; n.start(t); n.stop(t + sec); return n;
+}
+function tone(c, t, type, f0, f1, sec, dest) {            // a note that slides from f0 to f1
+  const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + sec);
+  o.connect(dest); o.start(t); o.stop(t + sec + 0.3); return o;
+}
+const FX = {
+  horn(c, t) {
+    const blast = (at, len) => {
+      const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.Q.value = 2; f.connect(g); g.connect(fxOut);
+      [370, 466, 554].forEach(fr => [-7, 8].forEach(det => { tone(c, at, 'sawtooth', fr * 1.07, fr, 0.06, f).detune.value = det; }));
+      shape(g, at, 0.01, len, 0.12, 0.15);
+    };
+    blast(t, 0.08); blast(t + 0.17, 0.08); blast(t + 0.34, 0.08); blast(t + 0.53, 0.95);
+  },
+  siren(c, t) {
+    const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3000; f.connect(g); g.connect(fxOut);
+    const o = c.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(620, t);
+    for (let i = 0; i < 4; i++) { o.frequency.linearRampToValueAtTime(1350, t + i * 0.6 + 0.3); o.frequency.linearRampToValueAtTime(620, t + i * 0.6 + 0.6); }
+    o.connect(f); o.start(t); o.stop(t + 2.6); shape(g, t, 0.02, 2.3, 0.2, 0.16);
+  },
+  laser(c, t) {
+    [0, 0.15, 0.3].forEach(d => { const g = c.createGain(); g.connect(fxOut); tone(c, t + d, 'sawtooth', 3200, 160, 0.13, g); shape(g, t + d, 0.004, 0.05, 0.09, 0.25); });
+  },
+  riser(c, t) {
+    const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3; f.connect(g); g.connect(fxOut);
+    f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(9000, t + 3);
+    hiss(c, t, 3).connect(f);
+    g.gain.setValueAtTime(0.03, t); g.gain.linearRampToValueAtTime(0.7, t + 2.95); g.gain.linearRampToValueAtTime(0.0001, t + 3);
+    const g2 = c.createGain(); g2.connect(fxOut); tone(c, t, 'sawtooth', 110, 880, 3, g2).stop(t + 3);
+    g2.gain.setValueAtTime(0.01, t); g2.gain.linearRampToValueAtTime(0.12, t + 2.95); g2.gain.linearRampToValueAtTime(0.0001, t + 3);
+  },
+  drop(c, t) {
+    const g = c.createGain(); g.connect(fxOut); tone(c, t, 'sine', 170, 32, 1.3, g).stop(t + 2); shape(g, t, 0.005, 0.15, 1.6, 0.95);
+    const g2 = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; hiss(c, t, 0.25).connect(f); f.connect(g2); g2.connect(fxOut); shape(g2, t, 0.002, 0.03, 0.2, 0.6);
+  },
+  clap(c, t) {
+    [0, 0.28].forEach(at => [0, 0.011, 0.023, 0.036].forEach((d, i) => {
+      const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.9;
+      hiss(c, t + at + d, 0.3).connect(f); f.connect(g); g.connect(fxOut); shape(g, t + at + d, 0.001, 0.004, i === 3 ? 0.22 : 0.02, 0.7);
+    }));
+  },
+  scratch(c, t) {
+    const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 7; hiss(c, t, 0.62).connect(f); f.connect(g); g.connect(fxOut);
+    const pts = [[0, 700], [0.09, 3200], [0.2, 600], [0.29, 2800], [0.42, 500], [0.5, 2400], [0.6, 400]];
+    f.frequency.setValueAtTime(pts[0][1], t); pts.slice(1).forEach(([d, v]) => f.frequency.exponentialRampToValueAtTime(v, t + d));
+    g.gain.setValueAtTime(0.0001, t);
+    [[0.01, 0.8], [0.1, 0.15], [0.14, 0.8], [0.21, 0.1], [0.25, 0.8], [0.4, 0.1], [0.45, 0.8], [0.6, 0.0001]].forEach(([d, v]) => g.gain.linearRampToValueAtTime(v, t + d));
+  },
+  bell(c, t) {
+    const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 1.2; f.connect(g); g.connect(fxOut);
+    tone(c, t, 'square', 545, 545, 0.4, f); tone(c, t, 'square', 815, 815, 0.4, f); shape(g, t, 0.002, 0.02, 0.36, 0.3);
+  },
+};
+const PADS = [['horn', 'Air horn', '#ffb400'], ['siren', 'Siren', '#ff4f9a'], ['laser', 'Laser', '#22d3c5'], ['riser', 'Build-up', '#7c5cff'],
+              ['drop', 'Bass drop', '#7c5cff'], ['clap', 'Clap', '#22d3c5'], ['scratch', 'Scratch', '#ff4f9a'], ['bell', 'Cowbell', '#ffb400']];
+function firePad(i) {
+  const pad = PADS[i], b = $('#pads').children[i]; if (!pad) return;
+  try { const c = audio(); FX[pad[0]](c, c.currentTime + 0.01); } catch (err) { msg('Sound effects are not available in this browser.'); }
+  b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 160);
+}
+PADS.forEach((pd, i) => {
+  const b = document.createElement('button'); b.className = 'pad'; b.style.setProperty('--pc', pd[2]);
+  b.innerHTML = `<small>${i + 1}</small>${pd[1]}`; b.addEventListener('pointerdown', e => { e.preventDefault(); firePad(i); });
+  $('#pads').appendChild(b);
+});
 
 // ---------- YouTube players ----------
 function onYouTubeIframeAPIReady() {
