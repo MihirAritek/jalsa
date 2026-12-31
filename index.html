@@ -157,6 +157,13 @@
   </section>
   <section>
     <div class="panel">
+      <div class="row" style="margin:0 0 14px">
+        <label>List <select id="lSel" title="Switch to another saved list"></select></label>
+        <button id="lNew" title="Start a new, empty list">New</button>
+        <button id="lRen" title="Rename this list">Rename</button>
+        <button id="lDup" title="Make a copy of this list under a new name">Copy</button>
+        <button id="lDel" title="Delete this list">Delete</button>
+      </div>
       <h2>Add songs</h2>
       <textarea id="links" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
       <div class="row" style="margin-top:8px">
@@ -174,11 +181,16 @@
 <script>
 const $ = s => document.querySelector(s);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-let tracks = load('pm_tracks', []);
+// Saved lists: every list has a name; the one on screen saves itself as you change it.
+let lists = load('pm_lists', null), listName = load('pm_cur', 'My party');
+if (!lists || typeof lists !== 'object' || !Object.keys(lists).length) lists = { [listName]: load('pm_tracks', []) };   // first run: the old single list becomes "My party"
+if (!Array.isArray(lists[listName])) listName = Object.keys(lists)[0];
+let tracks = lists[listName];
+let orphan = null;     // a song still playing after it left the list on screen (list switched, song removed)
 let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80 }, load('pm_cfg', {}));
 let duck = 1;                                  // 1 = normal, lower while Dip or Cut is held
 const outVol = () => cfg.vol * duck;           // the music volume actually sent to the players
-const save = () => { localStorage.setItem('pm_tracks', JSON.stringify(tracks)); localStorage.setItem('pm_cfg', JSON.stringify(cfg)); };
+const save = () => { lists[listName] = tracks; localStorage.setItem('pm_lists', JSON.stringify(lists)); localStorage.setItem('pm_cur', JSON.stringify(listName)); localStorage.setItem('pm_cfg', JSON.stringify(cfg)); };
 
 let players = [], readyCount = 0, active = 0, cur = -1, trans = null, fails = 0;
 let queue = [], shuf = [], seen = new Set(), hist = [], seqTrack = null, cd = null;
@@ -237,9 +249,9 @@ function readSharedList() {
   const list = m[1].split('~').map(x => { const [vid, a, b, f, sh] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f), shape: SHAPES[sh] && sh !== 's' ? sh : null } : null; }).filter(Boolean);
   history.replaceState(null, '', location.pathname + location.search);
   if (!list.length || m[1] === encodeList()) return;
-  if (tracks.length && !confirm('This link carries a list of ' + list.length + ' songs. Replace the ' + tracks.length + ' songs you have here now?')) return;
-  tracks = list; cur = -1; save(); tracks.forEach(fetchTitle);
-  setTimeout(() => msg('Loaded ' + list.length + ' songs from the share link.'), 0);
+  if (tracks.length) { const k = uniqName('Shared list'); lists[k] = list; switchList(k); } else { tracks = list; save(); }
+  tracks.forEach(fetchTitle);
+  setTimeout(() => msg('Loaded ' + list.length + ' songs from the share link into the list "' + listName + '".'), 0);
 }
 function importPlaylist(list) {
   msg('Reading the playlist…');
@@ -267,11 +279,41 @@ $('#bAdd').onclick = () => {
   $('#links').value = ''; save(); renderList();
   if (n || badLines) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.'));
 };
-$('#bClear').onclick = () => { if (confirm('Remove every song from the list?')) { tracks = []; cur = -1; queue = []; hist = []; cancelCd(); save(); renderList(); } };
+$('#bClear').onclick = () => { if (confirm('Remove every song from the list "' + listName + '"?')) { if (tracks[cur]) orphan = tracks[cur]; tracks = []; cur = -1; queue = []; hist = []; cancelCd(); save(); renderList(); } };
+
+// ---------- saved lists ----------
+const uniqName = n => { n = (n || '').trim().slice(0, 40) || 'List'; let k = n, i = 2; while (k in lists) k = n + ' ' + i++; return k; };
+function switchList(name) {
+  if (!Array.isArray(lists[name])) return;
+  if (tracks[cur]) orphan = tracks[cur];        // whatever is playing carries on to the end of its clip, then the new list starts
+  listName = name; tracks = lists[name]; cur = -1; queue = []; shuf = []; seen.clear(); hist = []; seqTrack = null;
+  save(); renderList();
+}
+function renderLists() {
+  const sel = $('#lSel'); sel.innerHTML = '';
+  Object.keys(lists).forEach(n => sel.add(new Option(n + '  (' + lists[n].length + ')', n)));
+  sel.value = listName;
+}
+$('#lSel').onchange = e => { switchList(e.target.value); msg('Switched to "' + listName + '".' + (orphan ? ' It starts when the current song finishes, or press Next.' : '')); };
+$('#lNew').onclick = () => { const n = prompt('Name for the new list:', ''); if (n === null) return; const k = uniqName(n || 'New list'); lists[k] = []; switchList(k); msg('New list "' + k + '" is ready. Paste song links above.'); };
+$('#lRen').onclick = () => {
+  const n = prompt('New name for this list:', listName); if (!n || n.trim() === listName) return;
+  const k = uniqName(n), old = listName;
+  lists = Object.fromEntries(Object.entries(lists).map(([a, b]) => [a === old ? k : a, b])); listName = k; save(); renderList();
+};
+$('#lDup').onclick = () => { const n = prompt('Name for the copy:', listName + ' copy'); if (n === null) return; const k = uniqName(n || listName + ' copy'); lists[k] = JSON.parse(JSON.stringify(tracks)); switchList(k); msg('Copied to "' + k + '".'); };
+$('#lDel').onclick = () => {
+  if (!confirm('Delete the list "' + listName + '" and its ' + tracks.length + ' songs? This cannot be undone.')) return;
+  const gone = listName, rest = Object.keys(lists).filter(n => n !== gone);
+  if (!rest.length) { lists['My party'] = gone === 'My party' ? [] : (lists['My party'] || []); rest.push('My party'); }
+  if (gone !== rest[0]) { switchList(rest[0]); delete lists[gone]; } else { if (tracks[cur]) orphan = tracks[cur]; tracks = lists[gone] = []; cur = -1; }
+  save(); renderList(); msg('Deleted "' + gone + '".');
+};
 
 function renderList() {
   const el = $('#list'); el.innerHTML = '';
-  $('#empty').style.display = (cur >= 0) ? 'none' : 'flex';
+  renderLists();
+  $('#empty').style.display = (cur >= 0 || orphan) ? 'none' : 'flex';
   tracks.forEach((t, i) => {
     const d = document.createElement('div');
     d.className = 't' + (i === cur ? ' cur' : '') + (t.bad ? ' bad' : '');
@@ -323,7 +365,7 @@ function renderList() {
     qb.onclick = () => { if (queue.includes(t)) queue = queue.filter(x => x !== t); else queue.push(t); renderList(); };
     d.querySelector('.up').onclick = () => move(i, -1);
     d.querySelector('.dn').onclick = () => move(i, 1);
-    d.querySelector('.rm').onclick = () => { const c = tracks[cur]; tracks.splice(i, 1); cur = c && i !== cur ? tracks.indexOf(c) : (i === cur ? cur - 1 : cur); save(); renderList(); };
+    d.querySelector('.rm').onclick = () => { const c = tracks[cur]; if (i === cur) orphan = t; tracks.splice(i, 1); cur = c && i !== cur ? tracks.indexOf(c) : (i === cur ? cur - 1 : cur); save(); renderList(); };
     el.appendChild(d);
   });
   const sel = $('#cdSong'), keep = sel.value; sel.innerHTML = '';
@@ -404,7 +446,7 @@ function go(i, fade, o = {}) {
   if (!o.fromQueue) seqTrack = nt;
   seen.add(nt); queue = queue.filter(x => x !== nt);
   if (cd && cd.prepped) { cd.prepped = false; cd.ready = false; }   // this needs the spare player; the countdown gets it back after
-  const from = cur >= 0 ? players[active] : null;
+  const from = (cur >= 0 || orphan) ? players[active] : null; orphan = null;
   const to = players[1 - active];
   const playing = from && from.getPlayerState() === 1;
   const dur = (fade && playing) ? fadeFor(tracks[i]) : 0;
@@ -461,13 +503,13 @@ function onError(e) {
   else if (!trans && e.target === players[active]) advance(false);
 }
 setInterval(() => {            // watches the clock and starts the next song at the right moment
-  if (cur < 0 || readyCount < 2) return;
-  const p = players[active], t = tracks[cur]; if (!p.getCurrentTime) return;
+  if ((cur < 0 && !orphan) || readyCount < 2) return;
+  const p = players[active], t = tracks[cur] || orphan; if (!p.getCurrentTime) return;
   const now = p.getCurrentTime() || 0, full = p.getDuration() || 0;
   const start = t ? (t.start || 0) : 0;
   const end = t && t.end != null && (!full || t.end < full) ? t.end : full;
   if (!trans) {
-    $('#now').textContent = t ? (cur + 1) + '. ' + (t.title || '') : '';
+    $('#now').textContent = t ? (tracks[cur] ? (cur + 1) + '. ' : '') + (t.title || '') : '';
     $('#tA').textContent = fmt(now); $('#tB').textContent = fmt(end);
     $('#bar').firstElementChild.style.width = end > start ? Math.min(100, Math.max(0, (now - start) / (end - start) * 100)) + '%' : '0';
     const lead = Math.max(fadeFor(upcoming(1)[0]), 0.6);
@@ -484,7 +526,7 @@ $('#bPrev').onclick = () => {
   let t = null; while (hist.length) { const h = hist.pop(); if (tracks.includes(h)) { t = h; break; } }
   if (t) go(tracks.indexOf(t), true, { back: true }); else if (!cfg.shuffle) go(cur - 1, true, { back: true });
 };
-$('#bPause').onclick = () => { const p = players[active]; if (cur < 0 || !p) return; p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); };
+$('#bPause').onclick = () => { const p = players[active]; if ((cur < 0 && !orphan) || !p) return; p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); };
 $('#bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => msg('This browser would not open full screen.')); keepAwake(); };
 document.addEventListener('fullscreenchange', () => $('#stage').classList.toggle('ps', document.fullscreenElement === $('#stage')));
 // shorter titles for the big screen: drop tags such as (Official Video) or [4K Remaster]
@@ -537,7 +579,7 @@ function fireCd() {
   $('#cdInfo').textContent = ''; $('#cdCancel').style.display = 'none';
   const i = tracks.indexOf(c.track); if (i < 0) return;
   if (c.ready && !trans) {
-    const from = cur >= 0 ? players[active] : null;
+    const from = (cur >= 0 || orphan) ? players[active] : null; orphan = null;
     c.player.setVolume(outVol()); c.player.playVideo();
     if (from && from !== c.player) from.stopVideo();
     const prev = tracks[cur]; if (prev && prev !== c.track) hist.push(prev);
