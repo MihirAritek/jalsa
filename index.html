@@ -88,6 +88,7 @@
       <textarea id="links" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
       <div class="row" style="margin-top:8px">
         <button class="primary" id="bAdd">Add to list</button>
+        <button id="bShare" title="Copies a link that opens this same list of songs and times on any device">🔗 Copy share link</button>
         <button id="bClear">Clear whole list</button>
       </div>
       <div id="msg"></div>
@@ -129,9 +130,29 @@ const msg = t => $('#msg').textContent = t;
 // ---------- list ----------
 function addVideo(vid) {
   const t = { vid, title: '', start: 0, end: cfg.len > 0 ? cfg.len : null };
-  tracks.push(t);
-  fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + vid))
+  tracks.push(t); fetchTitle(t);
+}
+function fetchTitle(t) {
+  fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t.vid))
     .then(r => r.json()).then(j => { if (j.title && !t.title) { t.title = j.title; save(); renderList(); } }).catch(() => {});
+}
+
+// ---------- share link: the list and times travel inside the link itself ----------
+const encodeList = () => tracks.map(t => t.vid + '.' + (t.start || 0) + '.' + (t.end ?? '')).join('~');
+$('#bShare').onclick = async () => {
+  if (!tracks.length) { msg('Add some songs first.'); return; }
+  const url = location.origin + location.pathname + '#s=' + encodeList();
+  try { await navigator.clipboard.writeText(url); msg('Share link copied (' + tracks.length + ' songs). Paste it into a message, or open it on another device.'); }
+  catch { prompt('Copy this link:', url); }
+};
+function readSharedList() {
+  const m = location.hash.match(/^#s=(.+)$/); if (!m) return;
+  const list = m[1].split('~').map(x => { const [vid, a, b] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b) } : null; }).filter(Boolean);
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!list.length || m[1] === encodeList()) return;
+  if (tracks.length && !confirm('This link carries a list of ' + list.length + ' songs. Replace the ' + tracks.length + ' songs you have here now?')) return;
+  tracks = list; cur = -1; save(); tracks.forEach(fetchTitle);
+  setTimeout(() => msg('Loaded ' + list.length + ' songs from the share link.'), 0);
 }
 function importPlaylist(list) {
   msg('Reading the playlist…');
@@ -314,6 +335,7 @@ if (location.protocol === 'file:') {
 } else {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
+readSharedList();
 renderList();
 </script>
 </body>
