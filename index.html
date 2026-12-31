@@ -24,7 +24,8 @@
   header .logo { width:42px; height:42px; border:1px solid var(--line); border-radius:11px; }
   header h1 { font-size:24px; font-weight:800; margin:0; letter-spacing:-.3px; line-height:1; }
   header h1 small { display:block; font-size:9px; font-weight:600; letter-spacing:4px; color:var(--dim); margin-top:4px; }
-  header .hint { color:var(--dim); font-size:13px; flex:1; min-width:220px; }
+  header .hint { color:var(--text); font-size:15px; font-weight:600; letter-spacing:.2px; flex:1; min-width:220px; min-height:42px; display:flex; align-items:center; transition:opacity .45s, transform .45s; }
+  header .hint.out { opacity:0; transform:translateY(5px); }
   .themes { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--dim); font-size:12px; }
   .themes b { color:var(--text); font-weight:600; min-width:62px; }
   .sw { width:24px; height:24px; padding:0; border-radius:50%; border:2px solid var(--line); background:linear-gradient(135deg, var(--bg) 0 44%, var(--accent2) 44% 60%, var(--accent) 60%); }
@@ -36,7 +37,7 @@
   header.beat .logo { animation:bop .7s ease-out; }
   @keyframes beat { 0% { opacity:1; transform:scaleX(0); } 55% { opacity:1; transform:scaleX(1); } 100% { opacity:0; transform:scaleX(1); } }
   @keyframes bop { 0% { transform:scale(1); } 30% { transform:scale(1.16) rotate(-6deg); } 100% { transform:scale(1); } }
-  @media (prefers-reduced-motion:reduce) { header.beat::after, header.beat .logo, #psBar.pop #psNow { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { header.beat::after, header.beat .logo, #psBar.pop #psNow { animation:none; } header .hint { transition:none; } }
   main { display:grid; grid-template-columns:minmax(380px,1fr) minmax(460px,1.1fr); gap:18px; padding:18px 20px; }
   @media (max-width:1000px){ main { grid-template-columns:1fr; } }
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
@@ -63,7 +64,7 @@
   .set input[type=number] { width:64px; }
   textarea { width:100%; height:74px; resize:vertical; }
   #msg { color:var(--dim); font-size:13px; min-height:18px; margin-top:6px; }
-  #list { margin-top:12px; display:flex; flex-direction:column; gap:6px; max-height:calc(100vh - 330px); overflow:auto; }
+  #list { margin-top:12px; display:flex; flex-direction:column; gap:6px; max-height:calc(100vh - 380px); overflow:auto; }
   .t { display:grid; grid-template-columns:26px 1fr auto; gap:8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--row); }
   .t.cur { border-color:var(--accent); background:var(--rowcur); }
   .t.bad .title { color:var(--bad); }
@@ -123,13 +124,37 @@
   .pad small { position:absolute; top:2px; left:6px; font-size:10px; color:var(--dim); font-weight:400; }
   .pad.hit { background:var(--pc); color:var(--onacc); }
   .sub { color:var(--dim); font-size:12px; margin-top:6px; }
+  input:disabled { opacity:.45; }
+  /* the same start and stop for every song */
+  .set .tm { width:86px; text-align:center; padding:5px 6px; }
+  #aNote:empty { display:none; }
+  #aNote.err { color:var(--bad); }
+  .t .clip .allt { border:1px solid var(--line); border-radius:10px; padding:1px 8px; color:var(--text); background:var(--field); }
+  .t .clip .own.on { background:var(--accent); border-color:var(--accent); color:var(--onacc); }
+  /* song search */
+  .find { margin-top:0; }
+  .find input { flex:1; min-width:170px; }
+  .keybox { margin-top:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--row); font-size:13px; }
+  .keybox ol { margin:6px 0 8px; padding-left:20px; }
+  .keybox li { margin:4px 0; }
+  .keybox a, #fnote a { color:var(--accent); }
+  .keybox .row { margin-top:8px; }
+  #keyIn { flex:1; min-width:200px; -webkit-text-security:disc; }
+  #fnote { color:var(--dim); font-size:13px; margin-top:6px; }
+  #fnote:empty { display:none; }
+  #found { margin-top:8px; display:flex; flex-direction:column; gap:4px; max-height:310px; overflow:auto; }
+  #found:empty { display:none; }
+  .r { display:grid; grid-template-columns:96px 1fr auto; gap:10px; align-items:center; padding:5px 8px 5px 5px; border:1px solid var(--line); border-radius:8px; background:var(--row); }
+  .r img { width:96px; height:54px; object-fit:cover; border-radius:5px; background:#000; display:block; }
+  .r .title { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .r .by { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
 <header>
   <img src="logo.svg" alt="" class="logo">
   <h1>Jalsa<small>PARTY</small></h1>
-  <div class="hint">Plays only the part of each song you choose, then blends straight into the next one.</div>
+  <div class="hint" id="hook">No intros. No outros. Just Jalsa.</div>
   <div class="themes" id="themes" role="group" aria-label="Color theme"><span>Theme</span><b id="thName"></b></div>
 </header>
 <main>
@@ -160,6 +185,13 @@
         <label><input type="checkbox" id="cShuf"> Shuffle</label>
         <label>Volume <input type="range" id="cVol" min="0" max="100"></label>
       </div>
+      <div class="row set">
+        <label title="While this box is checked, every song plays with the start and stop set here in place of its own. Each song keeps its own times, and they are used again when you uncheck it."><input type="checkbox" id="aOn"> Play every song from</label>
+        <input type="text" id="aStart" class="tm" placeholder="own start" aria-label="Start time for every song" title="Start time for every song, for example 0:15. Leave empty to keep each song's own start.">
+        <label for="aEnd">to</label>
+        <input type="text" id="aEnd" class="tm" placeholder="own stop" aria-label="Stop time for every song" title="Stop time for every song, for example 1:15. Leave empty to keep each song's own stop.">
+      </div>
+      <div class="sub" id="aNote"></div>
       <div class="row set">
         <label>Countdown: at <input type="time" id="cdTime" value="00:00"></label>
         <label>start <select id="cdSong"></select></label>
@@ -196,7 +228,32 @@
         <button id="lDel" title="Delete this list">Delete</button>
       </div>
       <h2>Add songs</h2>
-      <textarea id="links" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
+      <div class="row find">
+        <input type="text" id="q" placeholder="Search YouTube for a song or an artist" aria-label="Search YouTube for a song or an artist" autocomplete="off">
+        <button id="bFind">Search</button>
+        <button id="bKey" title="Set up search, or change or remove its key">Search setup</button>
+      </div>
+      <div class="keybox" id="keyBox" hidden>
+        <b>One-time setup for search (free, about 5 minutes)</b>
+        <div>YouTube lets an app search only with a free key from Google. You make the key once with your own Google account and paste it here. It is kept in this browser only, and it is never put in a share link.</div>
+        <ol>
+          <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 in Google Cloud</a> and sign in. If it asks, create a project (any name will do). Then click <b>Enable</b>.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>. Click <b>Create credentials</b>, then <b>API key</b>.</li>
+          <li>Under <b>API restrictions</b>, choose <b>Restrict key</b> and select <b>YouTube Data API v3</b>, so the key works for nothing else. Click <b>Create</b>.</li>
+          <li>Copy the key, paste it in the box below, and click <b>Save key</b>.</li>
+        </ol>
+        <div class="row">
+          <input type="text" id="keyIn" placeholder="Paste the key here" aria-label="Search key" autocomplete="off" spellcheck="false">
+          <button class="primary" id="keySave">Save key</button>
+          <button id="keyDel">Remove key</button>
+          <button id="keyClose">Close</button>
+        </div>
+        <div class="sub" id="keyMsg"></div>
+        <div class="sub">Google allows about 100 searches a day for free, and the count starts again at midnight Pacific time. Treat the key like a password: do not post it or send it to anyone.</div>
+      </div>
+      <div id="fnote"></div>
+      <div id="found"></div>
+      <textarea id="links" style="margin-top:8px" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
       <div class="row" style="margin-top:8px">
         <button class="primary" id="bAdd">Add to list</button>
         <button id="bShare" title="Copies a link that opens this same list of songs and times on any device">🔗 Copy share link</button>
@@ -218,13 +275,14 @@ if (!lists || typeof lists !== 'object' || !Object.keys(lists).length) lists = {
 if (!Array.isArray(lists[listName])) listName = Object.keys(lists)[0];
 let tracks = lists[listName];
 let orphan = null;     // a song still playing after it left the list on screen (list switched, song removed)
-let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80, theme: 'midnight' }, load('pm_cfg', {}));
+let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80, theme: 'midnight', allOn: false, allStart: 15, allEnd: 75 }, load('pm_cfg', {}));
 let duck = 1;                                  // 1 = normal, lower while Dip or Cut is held
 const outVol = () => cfg.vol * duck;           // the music volume actually sent to the players
 const save = () => { lists[listName] = tracks; localStorage.setItem('pm_lists', JSON.stringify(lists)); localStorage.setItem('pm_cur', JSON.stringify(listName)); localStorage.setItem('pm_cfg', JSON.stringify(cfg)); };
 
 let players = [], readyCount = 0, active = 0, cur = -1, trans = null, fails = 0;
 let queue = [], shuf = [], seen = new Set(), hist = [], seqTrack = null, cd = null;
+let foundDraws = [];     // redraws the Add buttons of the search results when the list changes
 // queue = songs asked for with "Play next"; shuf = the rest of this shuffle round; seen = already played this round;
 // hist = what played before (for Previous); seqTrack = where the normal list order resumes after a request; cd = the countdown
 
@@ -249,13 +307,26 @@ function parseLink(line) {
 const msg = t => $('#msg').textContent = t;
 
 // ---------- list ----------
-function addVideo(vid) {
-  const t = { vid, title: '', start: 0, end: cfg.len > 0 ? cfg.len : null };
-  tracks.push(t); fetchTitle(t);
+function addVideo(vid, title, dur) {
+  const t = { vid, title: title || '', start: 0, end: cfg.len > 0 ? cfg.len : null };
+  if (dur > 0) t.dur = dur;          // how long the whole song is, when that is known
+  tracks.push(t); if (!t.title) fetchTitle(t);
 }
 function fetchTitle(t) {
   fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t.vid))
     .then(r => r.json()).then(j => { if (j.title && !t.title) { t.title = j.title; save(); renderList(); } }).catch(() => {});
+}
+
+// ---------- the start and stop a song really plays with ----------
+// Normally these are the song's own times. When "Play every song from ... to ..." is checked, the times typed there are used in their place
+// (an empty box leaves that side to the song). The song's own times are kept, and they come back when the box is unchecked.
+// Left out: a song marked "own times", and a song the every-song times do not fit (it would stop before it starts, or it is too short).
+function span(t) {
+  const a = t ? (t.start || 0) : 0, b = t && t.end != null ? t.end : null;
+  if (!t || !cfg.allOn || t.own || (cfg.allStart == null && cfg.allEnd == null)) return { a, b, all: false };
+  const s = cfg.allStart != null ? cfg.allStart : a, e = cfg.allEnd != null ? cfg.allEnd : b;
+  if ((e != null && e <= s) || (t.dur && s >= t.dur - 5)) return { a, b, all: false };
+  return { a: s, b: e, all: true };
 }
 
 // ---------- share link: the list and times travel inside the link itself ----------
@@ -264,15 +335,16 @@ const fadeFor = t => t && t.shape === 'c' ? 0 : t && t.fade != null ? t.fade : (
 const SHAPES = {
   s: { name: 'Smooth',  tip: 'Both songs cross over evenly, with steady loudness', f: k => [Math.sin(k * Math.PI / 2), Math.cos(k * Math.PI / 2)] },
   r: { name: 'Rise',    tip: 'The new song rises in underneath; the old one stays full, then drops away at the end', f: k => [k, k < 0.85 ? 1 : (1 - k) / 0.15] },
-  m: { name: 'Slam in', tip: 'The new song arrives at full volume straight away while the old one fades out behind it', f: k => [Math.min(1, k / 0.05), 1 - k] },
+  m: { name: 'Slam in', tip: 'The new song arrives at full volume right away while the old one fades out behind it', f: k => [Math.min(1, k / 0.05), 1 - k] },
   d: { name: 'Dip',     tip: 'The old song fades right down, then the new one comes up', f: k => [Math.max(0, 2 * k - 1), Math.max(0, 1 - 2 * k)] },
   c: { name: 'Cut',     tip: 'Straight cut, no blend', f: k => [1, 0] },
 };
-const encodeList = () => tracks.map(t => t.vid + '.' + Math.round(t.start || 0) + '.' + (t.end == null ? '' : Math.round(t.end)) + (t.fade != null || t.shape ? '.' + (t.fade ?? '') : '') + (t.shape ? '.' + t.shape : '')).join('~');
+// the link carries the times as they play now, so with the every-song setting on it carries those times
+const encodeList = () => tracks.map(t => { const sp = span(t); return t.vid + '.' + Math.round(sp.a) + '.' + (sp.b == null ? '' : Math.round(sp.b)) + (t.fade != null || t.shape ? '.' + (t.fade ?? '') : '') + (t.shape ? '.' + t.shape : ''); }).join('~');
 $('#bShare').onclick = async () => {
   if (!tracks.length) { msg('Add some songs first.'); return; }
   const url = location.origin + location.pathname + '#s=' + encodeList();
-  try { await navigator.clipboard.writeText(url); msg('Share link copied (' + tracks.length + ' songs). Paste it into a message, or open it on another device.'); }
+  try { await navigator.clipboard.writeText(url); msg('Share link copied (' + tracks.length + ' songs). Paste it into a message, or open it on another device.' + (tracks.some(t => span(t).all) ? ' It carries the times as they play now, with the every-song setting applied.' : '')); }
   catch { prompt('Copy this link:', url); }
 };
 function readSharedList() {
@@ -292,7 +364,7 @@ function importPlaylist(list) {
   const iv = setInterval(() => {
     const ids = p.getPlaylist && p.getPlaylist();
     if (ids && ids.length) {
-      clearInterval(iv); ids.forEach(addVideo); save(); renderList();
+      clearInterval(iv); ids.forEach(id => addVideo(id)); save(); renderList();
       msg('Added ' + ids.length + ' songs from the playlist.');
     } else if (++tries > 24) {
       clearInterval(iv);
@@ -358,6 +430,7 @@ function renderList() {
           <span title="How many seconds this song takes to blend in over the song before it. Leave empty for the normal blend. 0 = straight cut.">Blend in <input type="text" class="f" value="${t.fade ?? ''}" placeholder="${Number(cfg.fade) || 0}" style="width:38px"> sec</span>
           <button class="small pv" title="Hear the last 5 seconds of this clip and the blend into the song after it, then stop">Preview blend</button>
           <select class="sh" title="How this song comes in over the song before it">${Object.entries(SHAPES).map(([k, v]) => `<option value="${k}"${(t.shape || 's') === k ? ' selected' : ''} title="${v.tip}">${v.name}</option>`).join('')}</select>
+          <span class="allt" hidden></span><button class="small own" hidden></button>
         </div>
       </div>
       <div class="acts">
@@ -385,7 +458,20 @@ function renderList() {
     d.querySelector('.pv').onclick = () => previewBlend(i);
     d.querySelector('.sh').onchange = e => { t.shape = e.target.value === 's' ? null : e.target.value; save(); };
     const isCur = i === cur;
-    d.querySelector('.ms').disabled = d.querySelector('.me').disabled = !isCur;
+    // the every-song setting: the side it takes over is switched off on the song, and one song can be left out of it
+    const sp = span(t), lockS = sp.all && cfg.allStart != null, lockE = sp.all && cfg.allEnd != null;
+    d.querySelectorAll('.grp').forEach((g, n) => g.querySelectorAll('input, button').forEach(x => { x.disabled = n === 0 ? lockS : lockE; }));
+    d.querySelector('.ms').disabled = !isCur || lockS; d.querySelector('.me').disabled = !isCur || lockE;
+    if (cfg.allOn && (cfg.allStart != null || cfg.allEnd != null)) {
+      const tag = d.querySelector('.allt'), ob = d.querySelector('.own'); ob.hidden = false;
+      if (t.own) { ob.classList.add('on'); ob.textContent = '✓ Own times'; ob.title = 'This song plays with its own start and stop. Click to go back to the times set for every song.'; }
+      else {
+        tag.hidden = false;
+        tag.textContent = sp.all ? 'Plays ' + fmt(sp.a) + ' to ' + (sp.b == null ? 'the end' : fmt(sp.b)) + ' (every-song setting)' : 'Plays its own times: the every-song times do not fit this song';
+        ob.textContent = 'Use own times'; ob.title = 'Let this one song play with its own start and stop while the others use the times set for every song';
+      }
+      ob.onclick = () => { if (t.own) delete t.own; else t.own = true; save(); renderList(); };
+    }
     d.querySelector('.ms').onclick = () => { t.start = Math.floor(players[active].getCurrentTime()); save(); renderList(); };
     d.querySelector('.me').onclick = () => { t.end = Math.floor(players[active].getCurrentTime()); save(); renderList(); };
     // drag to reorder: grab the dotted handle on the left, drop on the upper or lower half of another song
@@ -416,6 +502,7 @@ function renderList() {
   tracks.forEach((t, i) => sel.add(new Option((i + 1) + '. ' + (t.title || t.vid).slice(0, 40), i)));
   if (keep !== '' && keep < tracks.length) sel.value = keep;
   renderUpNext();
+  foundDraws.forEach(f => f());
 }
 
 // ---------- what plays next: requests first, then shuffle order or list order ----------
@@ -475,10 +562,11 @@ function endPreview() {
 }
 function previewBlend(i) {
   const t = tracks[i]; if (!t) return;
-  if (t.end == null) { msg('To preview the blend, give this song a stop time first.'); return; }
+  const sp = span(t);
+  if (sp.b == null) { msg('To preview the blend, give this song a stop time first.'); return; }
   const nx = tracks[(i + 1) % tracks.length];
   cancelPreview(); preview = { next: nx, stage: 1 };
-  go(i, false, { preview: true, startAt: Math.max(t.start || 0, t.end - Math.max(fadeFor(nx), 0.6) - 5) });
+  go(i, false, { preview: true, startAt: Math.max(sp.a, sp.b - Math.max(fadeFor(nx), 0.6) - 5) });
   msg('Previewing the end of this clip and the blend into "' + (nx.title || 'the next song').slice(0, 45) + '".');
 }
 let dragFrom = null;
@@ -516,10 +604,11 @@ function go(i, fade, o = {}) {
   const playing = from && from.getPlayerState() === 1;
   const dur = (fade && playing) ? fadeFor(tracks[i]) : 0;
   const t = tracks[i];
-  trans = { from, to, dur, idx: i, shape: SHAPES[nt.shape] || SHAPES.s, started: false, lastT: 0, timer: setTimeout(() => watch(i), 12000) };
+  const at = o.startAt ?? span(t).a;      // where in the song to start
+  trans = { from, to, dur, idx: i, at, shape: SHAPES[nt.shape] || SHAPES.s, started: false, lastT: 0, timer: setTimeout(() => watch(i), 12000) };
   if (!playing) showLayer(1 - active);   // nothing is playing yet, so show the incoming player (an ad may come first)
   to.setVolume(dur > 0 ? 0 : outVol());
-  to.loadVideoById({ videoId: t.vid, startSeconds: o.startAt ?? (t.start || 0) });
+  to.loadVideoById({ videoId: t.vid, startSeconds: at });
   cur = i; renderList();
 }
 function begin() {            // the incoming song has really started
@@ -527,14 +616,22 @@ function begin() {            // the incoming song has really started
   if (preview && preview.stage === 2) preview.timer = setTimeout(endPreview, (tr.from ? tr.dur : 0) * 1000 + 5000);
   active = players.indexOf(tr.to); showLayer(active);
   const t = tracks[tr.idx];
-  if (t) { if (t.bad) delete t.bad; if (!t.title) { try { t.title = tr.to.getVideoData().title || ''; } catch {} } save(); renderList(); }
+  if (t) {
+    if (t.bad) delete t.bad; if (!t.title) { try { t.title = tr.to.getVideoData().title || ''; } catch {} }
+    let full = 0; try { full = Math.floor(tr.to.getDuration() || 0); } catch {}
+    if (full > 0) {
+      t.dur = full;                              // remember how long the whole song is
+      if (tr.at >= full) { const a = span(t).a; if (a > 0 && a < full) tr.to.seekTo(a, true); }   // the start asked for is past the end, so YouTube began at 0:00: jump to the start that fits
+    }
+    save(); renderList();
+  }
   if (!tr.from || tr.dur <= 0) { settle(); return; }
   const t0 = performance.now();
   tr.ramp = setInterval(() => {
     const k = Math.min(1, (performance.now() - t0) / (tr.dur * 1000));
     const [vin, vout] = tr.shape.f(k);
     tr.to.setVolume(outVol() * vin); tr.from.setVolume(outVol() * vout);
-    if (k >= 1) settle();
+    if (k >= 1) { const early = tr.early; settle(); if (early && !cdHold()) advance(false); }
   }, 60);
 }
 function settle() {
@@ -558,9 +655,12 @@ function failed(i) {          // song blocked or would not load: skip it, keep t
 }
 function onState(e) {
   if (cd && cd.prepped && !cd.ready && e.target === cd.player && e.data === 1) {   // countdown song is loaded: hold it, silent, at its start
-    e.target.pauseVideo(); e.target.seekTo(cd.track.start || 0, true); cd.ready = true; return;
+    e.target.pauseVideo(); e.target.seekTo(span(cd.track).a, true); cd.ready = true; return;
   }
-  if (trans && e.target === trans.to && e.data === 1 && !trans.started) begin();
+  if (trans && e.target === trans.to) {
+    if (e.data === 1 && !trans.started) begin();
+    else if (e.data === 0 && trans.started) trans.early = true;     // the new song ended while still blending in (a very short clip): move on as soon as the blend is done
+  }
   else if (!trans && e.target === players[active] && e.data === 0 && !cdHold()) advance(false);
 }
 function onError(e) {
@@ -572,8 +672,8 @@ setInterval(() => {            // watches the clock and starts the next song at 
   if ((cur < 0 && !orphan) || readyCount < 2) return;
   const p = players[active], t = tracks[cur] || orphan; if (!p.getCurrentTime) return;
   const now = p.getCurrentTime() || 0, full = p.getDuration() || 0;
-  const start = t ? (t.start || 0) : 0;
-  const end = t && t.end != null && (!full || t.end < full) ? t.end : full;
+  const sp = span(t), start = sp.a;
+  const end = sp.b != null && (!full || sp.b < full) ? sp.b : full;
   if (!trans) {
     $('#now').textContent = t ? (tracks[cur] ? (cur + 1) + '. ' : '') + (t.title || '') : '';
     $('#tA').textContent = fmt(now); $('#tB').textContent = fmt(end);
@@ -620,6 +720,28 @@ $('#cLoop').onchange = e => { cfg.loop = e.target.checked; save(); renderUpNext(
 $('#cShuf').checked = cfg.shuffle;
 $('#cShuf').onchange = e => { cfg.shuffle = e.target.checked; shuf = []; seen.clear(); if (tracks[cur]) seen.add(tracks[cur]); save(); renderUpNext(); };
 
+// ---------- the same start and stop for every song (see span) ----------
+function drawAll(err) {
+  $('#aOn').checked = !!cfg.allOn; $('#aStart').value = fmt(cfg.allStart); $('#aEnd').value = fmt(cfg.allEnd);
+  const n = $('#aNote'), s = cfg.allStart, e = cfg.allEnd; n.classList.toggle('err', !!err);
+  if (err) { n.textContent = err; return; }
+  if (!cfg.allOn) { n.textContent = ''; return; }
+  n.textContent = (s == null && e == null ? 'Type a start time, a stop time, or both.'
+    : 'Every song now ' + (s != null && e != null ? 'plays from ' + fmt(s) + ' to ' + fmt(e) : s != null ? 'starts at ' + fmt(s) + ' and stops at its own stop time' : 'starts at its own start time and stops at ' + fmt(e)) + '.')
+    + ' Each song keeps its own times: uncheck this to use them again, or click "Use own times" on a song to leave that one out.';
+}
+function setAll(k, v) {
+  v = v.trim(); const n = v === '' ? null : parseTime(v);
+  if (v !== '' && (n == null || n < 0)) { drawAll('That is not a time. Type it like 0:15, or 15 for seconds.'); return; }
+  const s = k === 'allStart' ? n : cfg.allStart, e = k === 'allEnd' ? n : cfg.allEnd;
+  if (s != null && e != null && e <= s) { drawAll('The stop time has to be later than the start time.'); return; }
+  cfg[k] = n == null ? null : Math.round(n); save(); drawAll(); renderList();
+}
+$('#aOn').onchange = e => { cfg.allOn = e.target.checked; save(); drawAll(); renderList(); };
+$('#aStart').onchange = e => setAll('allStart', e.target.value);
+$('#aEnd').onchange = e => setAll('allEnd', e.target.value);
+drawAll();
+
 // ---------- countdown: a chosen song starts at an exact clock time ----------
 const cdHold = () => !!cd && cd.at - Date.now() < 25000;      // in the last 25 seconds, let the current song run on
 function cancelCd() {
@@ -634,10 +756,11 @@ $('#cdSet').onclick = () => {
   if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
   cancelCd(); cd = { at: at.getTime(), track: t, prepped: false, ready: false, label: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) };
   $('#cdCancel').style.display = ''; keepAwake();
+  if (span(t).all && cfg.allStart != null) msg('The countdown song will start at ' + fmt(span(t).a) + ', the start set for every song. To start it at its own time, click "Use own times" on that song.');
 };
 function prepCd() {            // 15 seconds before: load the song silently on the spare player so it can start instantly
   cd.prepped = true; cd.ready = false; cd.player = players[1 - active];
-  cd.player.setVolume(0); cd.player.loadVideoById({ videoId: cd.track.vid, startSeconds: cd.track.start || 0 });
+  cd.player.setVolume(0); cd.player.loadVideoById({ videoId: cd.track.vid, startSeconds: span(cd.track).a });
 }
 function fireCd() {
   const c = cd; if (!c) return; clearTimeout(c.fire); cd = null;
@@ -684,6 +807,14 @@ THEMES.forEach(([id, label]) => {      // each swatch carries its own theme name
 });
 setTheme(cfg.theme);
 function pulse() { const h = document.querySelector('header'); h.classList.remove('beat'); void h.offsetWidth; h.classList.add('beat'); }
+
+// ---------- the line in the title bar: six hooks take turns, 10 seconds each, round and round ----------
+const HOOKS = ['No intros. No outros. Just Jalsa.', 'Skip to the good part.', 'All hooks, no filler.', 'Only the best bits, back to back.', "Every song's best minute. Zero dead air.", 'Drop in. Blend out. Keep the floor moving.'];
+let hookAt = 0;
+setInterval(() => {
+  const el = $('#hook'); el.classList.add('out');
+  setTimeout(() => { hookAt = (hookAt + 1) % HOOKS.length; el.textContent = HOOKS[hookAt]; el.classList.remove('out'); }, 450);
+}, 10000);
 
 // ---------- DJ desk: knobs ----------
 const knobs = {};
@@ -804,6 +935,106 @@ PADS.forEach((pd, i) => {
   b.innerHTML = `<small>${i + 1}</small>${pd[1]}`; b.addEventListener('pointerdown', e => { e.preventDefault(); firePad(i); });
   $('#pads').appendChild(b);
 });
+
+// ---------- song search: asks YouTube's search service, using the person's own free key (kept in this browser only) ----------
+let ytKey = ''; try { ytKey = localStorage.getItem('pm_key') || ''; } catch {}
+const findCache = new Map();          // a search already made this session is shown again without asking Google twice
+async function yt(path, params, key) {
+  const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
+  Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+  let r; try { r = await fetch(u, { headers: { 'X-Goog-Api-Key': key || ytKey } }); }      // the key travels in a header, not in the address
+  catch { const e = new Error('offline'); e.reason = 'offline'; throw e; }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const er = j.error || {}, e = new Error(er.message || 'Error ' + r.status);
+    e.status = r.status; e.reason = [...(er.details || []).map(d => d.reason), ...(er.errors || []).map(x => x.reason), er.status].filter(Boolean).join(' ');
+    throw e;
+  }
+  return j;
+}
+function explain(e) {                 // Google's reply when something is wrong, in plain words
+  const r = e.reason || '';
+  if (r === 'offline') return 'Could not reach Google. Check the internet connection and try again.';
+  if (/API_KEY_INVALID|keyInvalid/.test(r)) return 'Google says this key is not valid. Copy the whole key again from Google Cloud and paste it in Search setup.';
+  if (/quotaExceeded|dailyLimitExceeded|rateLimitExceeded|RATE_LIMIT_EXCEEDED|RESOURCE_EXHAUSTED/.test(r) || e.status === 429) return 'The free search allowance from Google is used up for now. It allows about 100 searches a day, and the count starts again at midnight Pacific time.';
+  if (/SERVICE_DISABLED|accessNotConfigured/.test(r)) return 'YouTube Data API v3 is not switched on for your Google project yet. Do step 1 of Search setup (click Enable), wait a minute, then try again.';
+  if (/API_KEY_HTTP_REFERRER_BLOCKED/.test(r)) return 'Your key is limited to certain websites and this page is not one of them. In Google Cloud, open the key and add ' + location.host + '/* to its websites, or set its application restriction to None.';
+  if (/API_KEY_SERVICE_BLOCKED/.test(r)) return 'Your key is not allowed to use YouTube Data API v3. In Google Cloud, open the key and select YouTube Data API v3 under API restrictions.';
+  return 'Search did not work. Google said: "' + String(e.message || '').slice(0, 200) + '"';
+}
+const isoSec = d => { const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(d || ''); return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0; };   // PT4M13S -> 253
+const plain = x => { const a = document.createElement('textarea'); a.innerHTML = x || ''; return a.value; };          // search titles arrive with &amp; and the like
+function note(text, q, close) {       // the line under the search box; q adds a way out through YouTube itself
+  const el = $('#fnote'); el.textContent = text || '';
+  if (q) {
+    const a = document.createElement('a'); a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open this search on YouTube';
+    el.append(' ', a, ', then copy the link of the song you want and paste it in the box below.');
+  }
+  if (close) { const b = document.createElement('button'); b.className = 'small'; b.textContent = 'Close results'; b.onclick = () => { $('#found').innerHTML = ''; foundDraws = []; note(''); }; el.append(' ', b); }
+}
+function showFound(items, q) {
+  const el = $('#found'); el.innerHTML = ''; foundDraws = [];
+  if (!items.length) { note('No songs found that can play inside Jalsa. Try other words.', q); return; }
+  note(items.length + ' songs found. Only songs that are allowed to play outside YouTube are listed.', null, true);
+  items.forEach(x => {
+    const d = document.createElement('div'); d.className = 'r';
+    const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+    im.src = /^https:\/\/i\d*\.ytimg\.com\//.test(x.img) ? x.img : 'https://i.ytimg.com/vi/' + x.vid + '/mqdefault.jpg';
+    const m = document.createElement('div'); m.style.minWidth = '0';
+    const a = document.createElement('div'); a.className = 'title'; a.textContent = x.title; a.title = x.title;
+    const b = document.createElement('div'); b.className = 'by'; b.textContent = x.by + (x.dur ? ' · ' + fmt(x.dur) : '');
+    m.append(a, b);
+    const add = document.createElement('button'); add.className = 'small';
+    const draw = () => { const have = tracks.some(t => t.vid === x.vid); add.textContent = have ? '✓ In list' : '+ Add'; add.disabled = have; };
+    add.onclick = () => { addVideo(x.vid, x.title, x.dur); save(); renderList(); msg('Added "' + x.title.slice(0, 50) + '".'); };
+    foundDraws.push(draw); draw(); d.append(im, m, add); el.appendChild(d);
+  });
+}
+async function findSongs() {
+  const q = $('#q').value.trim(); if (!q) return;
+  if (/youtu\.?be/i.test(q)) {          // a YouTube link typed into the search box: just add it
+    const r = parseLink(q);
+    if (r && r.vid) { addVideo(r.vid); save(); renderList(); $('#q').value = ''; msg('Added 1 song.'); return; }
+    if (r && r.list) { importPlaylist(r.list); $('#q').value = ''; return; }
+  }
+  if (!ytKey) { showKeyBox(true); note('Search needs a one-time setup first (the steps are below).', q); return; }
+  const k = q.toLowerCase();
+  if (findCache.has(k)) { showFound(findCache.get(k), q); return; }
+  $('#bFind').disabled = true; $('#found').innerHTML = ''; foundDraws = []; note('Searching…');
+  try {
+    const j = await yt('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 15, q });
+    const items = (j.items || []).map(it => { const sn = it.snippet || {}, th = sn.thumbnails || {}; return { vid: (it.id || {}).videoId || '', title: plain(sn.title), by: plain(sn.channelTitle), img: (th.medium || th.default || {}).url || '', dur: 0 }; }).filter(x => /^[\w-]{11}$/.test(x.vid));
+    if (items.length) {
+      try {                               // one more small request for each song's length and exact title; it does not use up a search
+        const v = await yt('videos', { part: 'contentDetails,snippet', id: items.map(x => x.vid).join(',') }), by = {};
+        (v.items || []).forEach(x => { by[x.id] = x; });
+        items.forEach(x => { const d = by[x.vid]; if (!d) return; x.dur = isoSec((d.contentDetails || {}).duration); if ((d.snippet || {}).title) x.title = d.snippet.title; });
+      } catch {}
+    }
+    findCache.set(k, items); showFound(items, q);
+  } catch (e) { note(explain(e), q); }
+  $('#bFind').disabled = false;
+}
+function showKeyBox(open) {
+  $('#keyBox').hidden = !open; $('#keyIn').value = ''; $('#keyDel').style.display = ytKey ? '' : 'none';
+  $('#keyMsg').textContent = ytKey ? 'A key is saved in this browser (it ends in …' + ytKey.slice(-4) + '). Search is ready.' : '';
+}
+$('#bFind').onclick = findSongs;
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') findSongs(); });
+$('#bKey').onclick = () => showKeyBox($('#keyBox').hidden);
+$('#keyClose').onclick = () => showKeyBox(false);
+$('#keyDel').onclick = () => { ytKey = ''; try { localStorage.removeItem('pm_key'); } catch {} findCache.clear(); showKeyBox(true); $('#keyMsg').textContent = 'The key was removed from this browser.'; };
+$('#keySave').onclick = async () => {
+  const k = $('#keyIn').value.trim(); if (!k) { $('#keyMsg').textContent = 'Paste the key into the box first.'; return; }
+  $('#keyMsg').textContent = 'Checking the key with Google…'; $('#keySave').disabled = true;
+  try {
+    await yt('videos', { part: 'id', id: 'dQw4w9WgXcQ' }, k);       // a tiny request that does not use up a search
+    ytKey = k; try { localStorage.setItem('pm_key', k); } catch {}
+    showKeyBox(true); $('#keyMsg').textContent = 'The key works and is saved in this browser (it ends in …' + k.slice(-4) + '). Search is ready.';
+    if ($('#fnote').textContent.startsWith('Search needs')) note('');
+  } catch (e) { $('#keyMsg').textContent = explain(e); }
+  $('#keySave').disabled = false;
+};
 
 // ---------- YouTube players ----------
 function onYouTubeIframeAPIReady() {
