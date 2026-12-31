@@ -64,6 +64,19 @@
   #cdOver { position:absolute; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none; z-index:5; font-weight:800; color:#fff; text-shadow:0 0 40px #000, 0 0 10px #000; font-size:clamp(90px, 20vw, 420px); line-height:1; }
   #cdOver.small { align-items:flex-start; justify-content:flex-end; font-size:30px; padding:14px 18px; }
   #cdInfo { color:var(--accent); font-size:13px; }
+  /* party screen: the stage in full screen, with the song title and what is next in large type */
+  #psBar { display:none; --u:min(1vh, .5625vw); }   /* one unit = 1% of screen height, capped for narrow screens */
+  #stage.ps { aspect-ratio:auto; width:100vw; height:100vh; border-radius:0; }
+  #stage.ps #psBar { display:flex; position:absolute; left:0; right:0; bottom:0; z-index:4; pointer-events:none; align-items:flex-end; gap:2.2vw;
+    padding:calc(var(--u) * 14) 3.5vw calc(var(--u) * 4.5); background:linear-gradient(transparent, rgba(8,6,14,.55) 45%, rgba(8,6,14,.92)); }
+  #psBar img { width:calc(var(--u) * 9); height:calc(var(--u) * 9); border-radius:calc(var(--u) * 2); flex:none; }
+  #psBar .txt { min-width:0; flex:1; }
+  #psLabel { font-size:calc(var(--u) * 2); letter-spacing:calc(var(--u) * .5); font-weight:700; color:var(--accent); }
+  #psNow { font-size:calc(var(--u) * 6); font-weight:800; line-height:1.12; color:#fff; text-shadow:0 2px 12px #000; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #psNext { font-size:calc(var(--u) * 3); color:#d8d2ee; margin-top:calc(var(--u) * 1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 2px 8px #000; }
+  #psNext b { color:#ffb400; font-weight:700; letter-spacing:calc(var(--u) * .3); font-size:calc(var(--u) * 2.2); margin-right:calc(var(--u) * 1.2); }
+  #psBar.pop #psNow { animation:pspop .9s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes pspop { from { transform:translateY(40px) scale(.92); opacity:0; } to { transform:none; opacity:1; } }
   .desk { margin-top:18px; }
   .deskrow { display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap; }
   .knobs { display:flex; gap:10px; }
@@ -96,6 +109,7 @@
         <div class="layer" id="layer1"><div id="p1"></div></div>
         <div class="empty" id="empty">Add songs on the right, then press Start party.</div>
         <div id="cdOver"></div>
+        <div id="psBar"><img src="logo.svg" alt=""><div class="txt"><div id="psLabel">NOW PLAYING</div><div id="psNow"></div><div id="psNext"></div></div></div>
       </div>
       <div id="now"></div>
       <div id="bar"><div></div></div>
@@ -105,7 +119,7 @@
         <button id="bPrev">⏮ Previous</button>
         <button id="bPause">⏯ Pause</button>
         <button id="bNext">Next ⏭</button>
-        <button id="bFull">⛶ Full screen</button>
+        <button id="bFull" title="Shows the video on the whole screen with the song title and what is next. Press Esc to leave.">⛶ Party screen</button>
       </div>
       <div id="upnext"></div>
       <div class="row set">
@@ -122,7 +136,7 @@
         <button id="cdCancel" style="display:none">Cancel countdown</button>
         <span id="cdInfo"></span>
       </div>
-      <div class="sub">Keyboard: Space = pause / play, → = next song, ← = previous song, 1 to 8 = sound effects.</div>
+      <div class="sub">Keyboard: Space = pause / play, → = next song, ← = previous song, 1 to 8 = sound effects, F = party screen.</div>
     </div>
     <div class="panel desk">
       <h2>DJ desk</h2>
@@ -349,6 +363,7 @@ function advance(fade) {
 }
 function renderUpNext() {
   const el = $('#upnext'); el.innerHTML = '';
+  updatePartyScreen();
   if (!tracks.length) return;
   const list = upcoming(3);
   el.append('Up next:');
@@ -470,12 +485,24 @@ $('#bPrev').onclick = () => {
   if (t) go(tracks.indexOf(t), true, { back: true }); else if (!cfg.shuffle) go(cur - 1, true, { back: true });
 };
 $('#bPause').onclick = () => { const p = players[active]; if (cur < 0 || !p) return; p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); };
-$('#bFull').onclick = () => $('#stage').requestFullscreen();
+$('#bFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else $('#stage').requestFullscreen().catch(() => msg('This browser would not open full screen.')); keepAwake(); };
+document.addEventListener('fullscreenchange', () => $('#stage').classList.toggle('ps', document.fullscreenElement === $('#stage')));
+// shorter titles for the big screen: drop tags such as (Official Video) or [4K Remaster]
+const cleanTitle = t => (t || '').replace(/\s*[(\[][^)\]]*(official|video|audio|lyric|remaster|visuali[sz]er|4k|\bhd\b|m\/v)[^)\]]*[)\]]/gi, '').trim() || (t || '');
+let psShown = '';
+function updatePartyScreen() {
+  const t = tracks[cur], now = t ? cleanTitle(t.title) : '', nx = upcoming(1)[0];
+  $('#psNow').textContent = now; $('#psLabel').style.visibility = now ? 'visible' : 'hidden';
+  $('#psNext').innerHTML = ''; if (nx) { const b = document.createElement('b'); b.textContent = 'UP NEXT'; $('#psNext').append(b, cleanTitle(nx.title) || ''); }
+  if (now && now !== psShown) { const bar = $('#psBar'); bar.classList.remove('pop'); void bar.offsetWidth; bar.classList.add('pop'); }
+  psShown = now;
+}
 document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); $('#bPause').click(); }
   if (e.code === 'ArrowRight') $('#bNext').click();
   if (e.code === 'ArrowLeft') $('#bPrev').click();
+  if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey) $('#bFull').click();
   if (/^(Digit|Numpad)[1-8]$/.test(e.code) && !e.repeat) firePad(Number(e.code.slice(-1)) - 1);
 });
 $('#cFade').value = cfg.fade; $('#cLen').value = cfg.len; $('#cLoop').checked = cfg.loop; $('#cVol').value = cfg.vol;
