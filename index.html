@@ -47,6 +47,7 @@
   .t .title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
   .t .clip { display:flex; gap:6px; align-items:center; margin-top:5px; color:var(--dim); font-size:12px; flex-wrap:wrap; }
   .t .clip input { width:58px; padding:3px 6px; font-size:13px; text-align:center; }
+  .t .clip select { padding:3px 4px; font-size:12px; }
   .t .acts { display:flex; gap:4px; }
   h2 { font-size:15px; margin:0 0 8px; }
   select { background:#141220; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; max-width:210px; }
@@ -196,8 +197,16 @@ function fetchTitle(t) {
 }
 
 // ---------- share link: the list and times travel inside the link itself ----------
-const fadeFor = t => t && t.fade != null ? t.fade : (Number(cfg.fade) || 0);   // a song's own blend, or the normal one
-const encodeList = () => tracks.map(t => t.vid + '.' + Math.round(t.start || 0) + '.' + (t.end == null ? '' : Math.round(t.end)) + (t.fade != null ? '.' + t.fade : '')).join('~');
+const fadeFor = t => t && t.shape === 'c' ? 0 : t && t.fade != null ? t.fade : (Number(cfg.fade) || 0);   // a song's own blend length, or the normal one
+// Blend shapes. Each takes k (0 at the start of the blend, 1 at the end) and gives [new song volume, old song volume], each 0 to 1.
+const SHAPES = {
+  s: { name: 'Smooth',  tip: 'Both songs cross over evenly, with steady loudness', f: k => [Math.sin(k * Math.PI / 2), Math.cos(k * Math.PI / 2)] },
+  r: { name: 'Rise',    tip: 'The new song rises in underneath; the old one stays full, then drops away at the end', f: k => [k, k < 0.85 ? 1 : (1 - k) / 0.15] },
+  m: { name: 'Slam in', tip: 'The new song arrives at full volume straight away while the old one fades out behind it', f: k => [Math.min(1, k / 0.05), 1 - k] },
+  d: { name: 'Dip',     tip: 'The old song fades right down, then the new one comes up', f: k => [Math.max(0, 2 * k - 1), Math.max(0, 1 - 2 * k)] },
+  c: { name: 'Cut',     tip: 'Straight cut, no blend', f: k => [1, 0] },
+};
+const encodeList = () => tracks.map(t => t.vid + '.' + Math.round(t.start || 0) + '.' + (t.end == null ? '' : Math.round(t.end)) + (t.fade != null || t.shape ? '.' + (t.fade ?? '') : '') + (t.shape ? '.' + t.shape : '')).join('~');
 $('#bShare').onclick = async () => {
   if (!tracks.length) { msg('Add some songs first.'); return; }
   const url = location.origin + location.pathname + '#s=' + encodeList();
@@ -206,7 +215,7 @@ $('#bShare').onclick = async () => {
 };
 function readSharedList() {
   const m = location.hash.match(/^#s=(.+)$/); if (!m) return;
-  const list = m[1].split('~').map(x => { const [vid, a, b, f] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f) } : null; }).filter(Boolean);
+  const list = m[1].split('~').map(x => { const [vid, a, b, f, sh] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f), shape: SHAPES[sh] && sh !== 's' ? sh : null } : null; }).filter(Boolean);
   history.replaceState(null, '', location.pathname + location.search);
   if (!list.length || m[1] === encodeList()) return;
   if (tracks.length && !confirm('This link carries a list of ' + list.length + ' songs. Replace the ' + tracks.length + ' songs you have here now?')) return;
@@ -255,6 +264,7 @@ function renderList() {
           <button class="small ms" title="Use the current spot in the song as the start">Start = now</button>
           <button class="small me" title="Use the current spot in the song as the stop">Stop = now</button>
           <span title="How many seconds this song takes to blend in over the song before it. Leave empty for the normal blend. 0 = straight cut.">Blend in <input type="text" class="f" value="${t.fade ?? ''}" placeholder="${Number(cfg.fade) || 0}" style="width:38px"> sec</span>
+          <select class="sh" title="How this song comes in over the song before it">${Object.entries(SHAPES).map(([k, v]) => `<option value="${k}"${(t.shape || 's') === k ? ' selected' : ''} title="${v.tip}">${v.name}</option>`).join('')}</select>
         </div>
       </div>
       <div class="acts">
@@ -268,6 +278,7 @@ function renderList() {
     d.querySelector('.s').onchange = e => { t.start = parseTime(e.target.value) || 0; e.target.value = fmt(t.start); save(); };
     d.querySelector('.e').onchange = e => { t.end = parseTime(e.target.value); e.target.value = fmt(t.end); save(); };
     d.querySelector('.f').onchange = e => { const v = e.target.value.trim(), n = Math.round(Number(v)); t.fade = v === '' || isNaN(n) ? null : Math.min(15, Math.max(0, n)); e.target.value = t.fade ?? ''; save(); };
+    d.querySelector('.sh').onchange = e => { t.shape = e.target.value === 's' ? null : e.target.value; save(); };
     const isCur = i === cur;
     d.querySelector('.ms').disabled = d.querySelector('.me').disabled = !isCur;
     d.querySelector('.ms').onclick = () => { t.start = Math.floor(players[active].getCurrentTime()); save(); renderList(); };
@@ -354,7 +365,7 @@ function go(i, fade, o = {}) {
   const playing = from && from.getPlayerState() === 1;
   const dur = (fade && playing) ? fadeFor(tracks[i]) : 0;
   const t = tracks[i];
-  trans = { from, to, dur, idx: i, started: false, lastT: 0, timer: setTimeout(() => watch(i), 12000) };
+  trans = { from, to, dur, idx: i, shape: SHAPES[nt.shape] || SHAPES.s, started: false, lastT: 0, timer: setTimeout(() => watch(i), 12000) };
   if (!playing) showLayer(1 - active);   // nothing is playing yet, so show the incoming player (an advert may come first)
   to.setVolume(dur > 0 ? 0 : outVol());
   to.loadVideoById({ videoId: t.vid, startSeconds: t.start || 0 });
@@ -369,7 +380,8 @@ function begin() {            // the incoming song has really started
   const t0 = performance.now();
   tr.ramp = setInterval(() => {
     const k = Math.min(1, (performance.now() - t0) / (tr.dur * 1000));
-    tr.to.setVolume(outVol() * k); tr.from.setVolume(outVol() * (1 - k));
+    const [vin, vout] = tr.shape.f(k);
+    tr.to.setVolume(outVol() * vin); tr.from.setVolume(outVol() * vout);
     if (k >= 1) settle();
   }, 60);
 }
