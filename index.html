@@ -217,7 +217,8 @@ function go(i, fade) {
   const playing = from && from.getPlayerState() === 1;
   const dur = (fade && playing) ? Number(cfg.fade) || 0 : 0;
   const t = tracks[i];
-  trans = { from, to, dur, idx: i, started: false, timer: setTimeout(() => failed(i), 12000) };
+  trans = { from, to, dur, idx: i, started: false, lastT: 0, timer: setTimeout(() => watch(i), 12000) };
+  if (!playing) showLayer(1 - active);   // nothing is playing yet, so show the incoming player (an advert may come first)
   to.setVolume(dur > 0 ? 0 : cfg.vol);
   to.loadVideoById({ videoId: t.vid, startSeconds: t.start || 0 });
   cur = i; renderList();
@@ -241,6 +242,12 @@ function settle() {
   if (tr.started) { if (tr.from) tr.from.stopVideo(); tr.to.setVolume(cfg.vol); }
   else tr.to.stopVideo();
   trans = null;
+}
+function watch(i) {           // still waiting for the song: an advert moves the clock, a blocked song does not
+  const tr = trans; if (!tr || tr.started) return;
+  let tm = 0; try { tm = tr.to.getCurrentTime() || 0; } catch {}
+  if (tm !== tr.lastT) { tr.lastT = tm; tr.timer = setTimeout(() => watch(i), 12000); return; }
+  failed(i);
 }
 function failed(i) {          // song blocked or would not load: skip it, keep the music going
   if (tracks[i]) { tracks[i].bad = true; save(); }
