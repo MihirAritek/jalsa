@@ -3,14 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Party Mixer</title>
+<title>Jalsa</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
 <style>
   :root { --bg:#12101a; --panel:#1d1a29; --line:#322d45; --text:#f1eefb; --dim:#a39dbd; --accent:#ff4f9a; --accent2:#7c5cff; --bad:#ff7a6b; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 "Segoe UI",system-ui,sans-serif; }
   header { padding:14px 20px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:20px; margin:0; letter-spacing:.3px; }
-  header h1 span { color:var(--accent); }
+  header .logo { width:42px; height:42px; border:1px solid var(--line); border-radius:11px; }
+  header h1 { font-size:24px; font-weight:800; margin:0; letter-spacing:-.3px; line-height:1; }
+  header h1 small { display:block; font-size:9px; font-weight:600; letter-spacing:4px; color:var(--dim); margin-top:4px; }
   header .hint { color:var(--dim); font-size:13px; }
   main { display:grid; grid-template-columns:minmax(380px,1fr) minmax(460px,1.1fr); gap:18px; padding:18px 20px; }
   @media (max-width:1000px){ main { grid-template-columns:1fr; } }
@@ -61,7 +63,8 @@
 </head>
 <body>
 <header>
-  <h1>Party <span>Mixer</span></h1>
+  <img src="logo.svg" alt="" class="logo">
+  <h1>Jalsa<small>PARTY</small></h1>
   <div class="hint">Plays only the part of each song you choose, then blends straight into the next one.</div>
 </header>
 <main>
@@ -465,7 +468,7 @@ function onYouTubeIframeAPIReady() {
   players = [make('p0'), make('p1'), make('p2', true)];
 }
 if (location.protocol === 'file:') {
-  $('#empty').textContent = 'Please open this with the "Start Party Mixer" file in the same folder. YouTube will not play from a page opened by double-clicking.';
+  $('#empty').textContent = 'Please open this with the "Start Jalsa" file in the same folder. YouTube will not play from a page opened by double-clicking.';
 } else {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
