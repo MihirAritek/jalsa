@@ -237,10 +237,10 @@
         <b>One-time setup for search (free, about 5 minutes)</b>
         <div>YouTube lets an app search only with a free key from Google. You make the key once with your own Google account and paste it here. It is kept in this browser only, and it is never put in a share link.</div>
         <ol>
-          <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 in Google Cloud</a> and sign in. If it asks, create a project (any name will do). Then click <b>Enable</b>.</li>
-          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>. Click <b>Create credentials</b>, then <b>API key</b>.</li>
-          <li>Under <b>API restrictions</b>, choose <b>Restrict key</b> and select <b>YouTube Data API v3</b>, so the key works for nothing else. Click <b>Create</b>.</li>
-          <li>Copy the key, paste it in the box below, and click <b>Save key</b>.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 in Google Cloud</a> and sign in. If it asks, create a project (any name will do). Then click <b>Enable</b>. You can ignore Google's free trial offer: no payment card is needed.</li>
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>. Click <b>Create credentials</b>, then <b>API key</b>. If Google asks <b>What data will you be accessing?</b>, choose <b>Public data</b> and click <b>Next</b>.</li>
+          <li>If Google shows <b>API restrictions</b>, choose <b>Restrict key</b> and select <b>YouTube Data API v3</b>, so the key works for nothing else. Then click <b>Create</b>.</li>
+          <li>Copy the key that Google shows, paste it in the box below, and click <b>Save key</b>.</li>
         </ol>
         <div class="row">
           <input type="text" id="keyIn" placeholder="Paste the key here" aria-label="Search key" autocomplete="off" spellcheck="false">
