@@ -523,7 +523,7 @@ $('#bAdd').onclick = () => {
     else if (r.vid) { addVideo(r.vid); n++; } else importPlaylist(r.list);
   });
   $('#links').value = ''; save(); renderList();
-  if (n || badLines) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (!shared ? '' : shared === n ? ' from the Jalsa share link, with their times' : ', ' + shared + ' of them from a Jalsa share link with their times') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.'));
+  if (n || badLines) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (!shared ? '' : shared === n ? ' from the Jalsa share link, with ' + (n === 1 ? 'its' : 'their') + ' times' : ', ' + shared + ' of them from a Jalsa share link with their times') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.'));
 };
 $('#bClear').onclick = () => { if (confirm('Remove every song from the list "' + listName + '"?')) { if (tracks[cur]) orphan = tracks[cur]; tracks = []; cur = -1; queue = []; hist = []; cancelCd(); save(); renderList(); } };
 
