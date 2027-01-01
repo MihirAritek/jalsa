@@ -174,6 +174,32 @@
   .movebar .txt div { color:var(--dim); font-size:13px; margin-top:2px; }
   .movebar a.go { background:var(--accent); border:1px solid var(--accent); color:var(--onacc); font-weight:700; border-radius:8px; padding:8px 12px; text-decoration:none; }
   .movebar a.go:hover { border-color:var(--accent2); }
+  /* the How to button in the title bar, and the pop-up it opens: three steps, a sample list and three things worth knowing */
+  #bHow { font-weight:600; white-space:nowrap; }
+  @media (max-width:500px) { #bHow { order:1; margin-left:auto; } header .hint { order:2; } .themes { order:3; } }   /* on a phone it sits at the right of the first row */
+  dialog:not([open]) { display:none; }
+  .how { position:fixed; inset:0; margin:auto; height:fit-content; z-index:80; width:min(580px, calc(100vw - 24px)); max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px); overflow:auto; padding:0;
+         background:var(--panel); color:var(--text); border:1px solid var(--edge); border-radius:14px; box-shadow:0 18px 60px rgba(0,0,0,.6); }
+  .how::backdrop { background:rgba(8,6,14,.72); }
+  .how .in { padding:18px 20px 16px; }
+  .how .top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .how .top button { padding:5px 10px; font-size:14px; }
+  .how h2 { font-size:21px; margin:0; display:flex; align-items:center; gap:10px; outline:none; }
+  .how h2 img { width:36px; height:36px; border:1px solid var(--line); border-radius:10px; }
+  .how .lead { margin:8px 0 14px; color:var(--dim); }
+  .how ol { list-style:none; margin:0; padding:0; counter-reset:step; display:grid; gap:10px; }
+  .how ol li { counter-increment:step; display:grid; grid-template-columns:28px 1fr; gap:10px; }
+  .how ol li::before { content:counter(step); width:28px; height:28px; border-radius:50%; background:var(--accent); color:var(--onacc); font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .how ol li div { padding-top:3px; }
+  .how .try { margin:16px 0 14px; padding:12px; border:1px solid var(--line); border-radius:10px; background:var(--row); display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .how .try .sub { margin:0; flex:1; min-width:190px; font-size:13px; }
+  .how h3 { font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--dim); margin:0 0 6px; font-weight:600; }
+  .how ul { margin:0; padding-left:18px; display:grid; gap:5px; font-size:14px; color:var(--dim); }
+  .how ul b { color:var(--text); }
+  .how .foot { margin-top:16px; display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  .how .foot .sub { margin:0; font-size:13px; flex:1; min-width:0; }
+  .how .foot button { white-space:nowrap; }
+  @media (max-width:500px) { .how .in { padding:14px 14px 12px; } .how .lead { margin:6px 0 10px; } .how ol { gap:8px; } .how .try { margin:12px 0 10px; padding:10px; } .how .foot { margin-top:12px; } }
 </style>
 </head>
 <body>
@@ -181,6 +207,7 @@
   <img src="logo.svg" alt="" class="logo">
   <h1>Jalsa<small>PARTY</small></h1>
   <div class="hint" id="hook">No intros. No outros. Just Jalsa.</div>
+  <button id="bHow" aria-haspopup="dialog" title="Shows how to get started: three steps, a sample list and a few things worth knowing">How to</button>
   <div class="themes" id="themes" role="group" aria-label="Color theme"><span>Theme</span><b id="thName"></b></div>
 </header>
 <div class="movebar" id="moveBar" hidden>
@@ -313,6 +340,31 @@
   <div id="kbKeys"></div>
   <div class="sub">Play with the mouse or your fingers, and slide across the keys to run through them. <span class="pc">The letter on a key is the computer key that plays it. Z and X move down or up an octave, and Esc closes the keyboard. While it is open, F plays a note, so use the Party screen button. </span>Loudness follows the EFFECTS knob.</div>
 </div>
+<dialog class="how" id="how" aria-labelledby="howT">
+  <div class="in">
+    <div class="top"><h2 id="howT" tabindex="-1"><img src="logo.svg" alt=""><span id="howName">Welcome to Jalsa</span></h2><button id="howX" aria-label="Close" title="Close">&#10005;</button></div>
+    <p class="lead">Jalsa plays the best part of every song, back to back, with no gaps. It takes three steps.</p>
+    <ol>
+      <li><div><b>Add your songs.</b> Paste YouTube links into the Add songs box, one per line, and click <b>Add to list</b>. Search works too, after a free one-time setup.</div></li>
+      <li><div><b>Pick the best part.</b> On each song, type where it should start and stop, for example 0:45 to 1:30.</div></li>
+      <li><div><b>Press Start party.</b> Each song blends into the next with no gap.</div></li>
+    </ol>
+    <div class="try">
+      <button class="primary" id="howTry">&#9654; Try a sample list</button>
+      <div class="sub" id="howNote"></div>
+    </div>
+    <h3>Good to know</h3>
+    <ul>
+      <li><b>Your lists stay in this browser.</b> They are saved on this device only. <b>Copy share link</b> opens a list on another device, or sends it to a friend.</li>
+      <li><b>Ads.</b> YouTube may play ads unless you are signed in to YouTube Premium in this browser.</li>
+      <li><b>A laptop works best.</b> On a phone the songs play, but the blend and the automatic move to the next song are limited.</li>
+    </ul>
+    <div class="foot">
+      <span class="sub">Open this again at any time with <b>How to</b>, at the top of the page.</span>
+      <button id="howOk">Got it</button>
+    </div>
+  </div>
+</dialog>
 <div id="hidden"><div id="p2"></div></div>
 
 <script>
@@ -755,6 +807,7 @@ function updatePartyScreen() {
   psShown = now;
 }
 document.addEventListener('keydown', e => {
+  if ($('#how').open) return;                                 // the how-to pop-up is open: the keys belong to it, not to the music
   if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
   if (kbKeyDown(e)) { e.preventDefault(); return; }          // the pop-up keyboard is open and this key plays a note (or moves or closes it)
   if (e.code === 'Space') { e.preventDefault(); $('#bPause').click(); }
@@ -1322,6 +1375,54 @@ function offerMove() {           // the old address: show the bar. This runs onl
   draw(); bar.hidden = false;
 }
 
+// ---------- welcome and how-to pop-up ----------
+// It opens by itself once, and only for someone with no songs saved yet. The How to button in the title bar opens it at any time.
+const SAMPLE_NAME = 'Sample list';
+const SAMPLE = [         // four well-known songs, each trimmed to about half a minute from a lively part
+  { vid: 'OPf0YbXqDm0', title: 'Mark Ronson - Uptown Funk ft. Bruno Mars', start: 64, end: 92 },
+  { vid: 'JGwWNGJdvx8', title: 'Ed Sheeran - Shape of You', start: 49, end: 77 },
+  { vid: 'kJQP7kiw5Fk', title: 'Luis Fonsi - Despacito ft. Daddy Yankee', start: 78, end: 106 },
+  { vid: '9bZkp7q19f0', title: 'PSY - Gangnam Style', start: 63, end: 90 },
+];
+// music is playing, a blend or a preview is under way, or a countdown is set: the sample list must never cut into any of that
+const howBusy = () => !!trans || !!cd || !!preview || ((cur >= 0 || !!orphan) && !!players[active] && !!players[active].getPlayerState && players[active].getPlayerState() === 1);
+function drawHow() {
+  const busy = howBusy();
+  $('#howTry').disabled = busy;
+  $('#howNote').textContent = busy ? 'Switched off while music is playing or a countdown is set, so it cannot cut into your party.' : 'Four well-known songs, already trimmed. The music starts right away.';
+  return busy;
+}
+function showHow(first) {
+  const d = $('#how'); if (d.open) return;
+  try { localStorage.setItem('pm_how', '1'); } catch {}
+  $('#howName').textContent = first ? 'Welcome to Jalsa' : 'How Jalsa works';
+  drawHow();
+  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  d.scrollTop = 0; try { $('#howT').focus({ preventScroll: true }); } catch {}
+}
+function closeHow() { const d = $('#how'); if (d.close) d.close(); else d.removeAttribute('open'); }
+function trySample() {
+  if (drawHow()) return;                                    // something started playing while the pop-up was open
+  if (!Array.isArray(lists[SAMPLE_NAME]) || !lists[SAMPLE_NAME].length) lists[SAMPLE_NAME] = SAMPLE.map(t => Object.assign({}, t));
+  if (listName !== SAMPLE_NAME) switchList(SAMPLE_NAME); else { save(); renderList(); }
+  closeHow();
+  const own = ' For your own songs, pick another list in the List box, or click New.';
+  const play = () => { fails = 0; go(0, false); keepAwake(); msg('Playing the sample list: four songs, about half a minute each, blending into one another.' + own); };
+  if (readyCount >= 2) { play(); return; }
+  msg('Getting the player ready...');                       // the page has only just opened: start as soon as YouTube's players are in
+  let n = 0;
+  const iv = setInterval(() => {
+    if (listName !== SAMPLE_NAME || cur >= 0) { clearInterval(iv); return; }      // the person has moved on by themselves
+    if (readyCount >= 2) { clearInterval(iv); play(); }
+    else if (++n >= 80) { clearInterval(iv); msg('The sample list is ready. Press Start party.' + own); }
+  }, 100);
+}
+$('#bHow').onclick = () => showHow(false);
+$('#howOk').onclick = closeHow;
+$('#howX').onclick = closeHow;
+$('#howTry').onclick = trySample;
+$('#how').addEventListener('click', e => { if (e.target === e.currentTarget) closeHow(); });     // a click on the dimmed page around the pop-up closes it
+
 // ---------- YouTube players ----------
 function onYouTubeIframeAPIReady() {
   const make = (id, small) => new YT.Player(id, {
@@ -1337,10 +1438,14 @@ if (location.protocol === 'file:') {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
 if (location.hostname === OLD_HOME) { const im = new Image(); im.onload = offerMove; im.src = HOME + 'logo.svg?t=' + Date.now(); }   // offered only when the new address really answers
-try { const n = sessionStorage.getItem('pm_note'); if (n) { sessionStorage.removeItem('pm_note'); setTimeout(() => msg(n), 0); } } catch {}
-if (!readMove()) readSharedList();
+let arrived = false;      // this page load shows the line that follows a move from the old address
+try { const n = sessionStorage.getItem('pm_note'); if (n) { arrived = true; sessionStorage.removeItem('pm_note'); setTimeout(() => msg(n), 0); } } catch {}
+const moving = readMove();
+if (!moving) readSharedList();
 addEventListener('hashchange', readMove);     // a moving link opened in a tab that already shows Jalsa
 renderList();
+// a first visit with no songs saved: show the welcome, once. Never on top of a move, and never to someone who already has songs.
+try { if (!moving && !arrived && location.protocol !== 'file:' && !localStorage.getItem('pm_how') && !Object.values(lists).some(l => l.length)) showHow(true); } catch {}
 </script>
 </body>
 </html>
