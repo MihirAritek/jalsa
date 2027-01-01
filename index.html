@@ -327,7 +327,7 @@
           <button id="keyClose">Close</button>
         </div>
         <div class="sub" id="keyMsg"></div>
-        <div class="sub">Google allows about 100 searches a day for free, and the count starts again at midnight Pacific time. Treat the key like a password: do not post it or send it to anyone.</div>
+        <div class="sub">Google allows about 100 searches a day for free, and the count starts again at midnight Pacific time. Jalsa remembers a search for a day, so repeating one does not use up another. Treat the key like a password: do not post it or send it to anyone.</div>
       </div>
       <div id="fnote"></div>
       <div id="found"></div>
@@ -1222,7 +1222,32 @@ addEventListener('resize', () => { if (!kbOpen) return; if ($('#kb').classList.c
 
 // ---------- song search: asks YouTube's search service, using the person's own free key (kept in this browser only), or their Google sign-in when no key is saved ----------
 let ytKey = ''; try { ytKey = localStorage.getItem('pm_key') || ''; } catch {}
-const findCache = new Map();          // a search already made this session is shown again without asking Google twice
+const FIND_DAY = 864e5, FIND_MAX = 100;         // a search is remembered for a day; the newest 100 searches are kept
+const findCache = new Map();          // search words -> { t: when Google answered, items }; a search made in the last day is shown again without asking Google twice
+const findBusy = new Map();           // search words on their way to Google -> when they left
+const findKey = q => q.trim().toLowerCase().replace(/\s+/g, ' ');
+const findFresh = e => !!e && Math.abs(Date.now() - e.t) < FIND_DAY;
+const findAgo = t => { const m = Math.round(Math.abs(Date.now() - t) / 60000), h = Math.round(m / 60); return m < 1 ? 'a moment ago' : m < 60 ? m + (m === 1 ? ' minute ago' : ' minutes ago') : h + (h === 1 ? ' hour ago' : ' hours ago'); };
+function findLoad() {                 // take in the searches this browser remembers (another tab of Jalsa may have added some since)
+  try {
+    const j = JSON.parse(localStorage.getItem('pm_find') || 'null');
+    if (!j || j.v !== 1 || !Array.isArray(j.s)) return;
+    j.s.slice(-FIND_MAX).forEach(x => {
+      if (!Array.isArray(x) || typeof x[0] !== 'string' || typeof x[1] !== 'number' || !Array.isArray(x[2]) || !findFresh({ t: x[1] })) return;
+      const have = findCache.get(x[0]); if (have && have.t >= x[1]) return;
+      const items = x[2].filter(r => Array.isArray(r) && /^[\w-]{11}$/.test(r[0])).slice(0, 50).map(r => ({ vid: r[0], title: String(r[1] || '').slice(0, 300), by: String(r[2] || '').slice(0, 300), img: '', dur: Math.max(0, +r[3] || 0) }));
+      if (items.length) findCache.set(x[0], { t: x[1], items });
+    });
+  } catch {}
+}
+function findSave(wipe) {             // write the remembered searches into this browser; a search that found nothing is not written
+  if (!wipe) findLoad();
+  const s = [...findCache].filter(([, e]) => findFresh(e)).sort((a, b) => a[1].t - b[1].t).slice(-FIND_MAX);
+  findCache.clear(); s.forEach(([k, e]) => findCache.set(k, e));
+  const out = s.filter(([, e]) => e.items.length).map(([k, e]) => [k, e.t, e.items.map(x => [x.vid, x.title, x.by, x.dur])]);
+  try { if (out.length) localStorage.setItem('pm_find', JSON.stringify({ v: 1, s: out })); else localStorage.removeItem('pm_find'); } catch {}
+}
+findLoad();
 async function yt(path, params, key, token) {        // token: the pass of a person who signed in with Google, used for their own playlists and, when no key is saved, for search
   const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
   Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
@@ -1249,18 +1274,19 @@ function explain(e) {                 // Google's reply when something is wrong,
 const isoSec = d => { const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(d || ''); return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0; };   // PT4M13S -> 253
 const plain = x => { const a = document.createElement('textarea'); a.innerHTML = x || ''; return a.value; };          // search titles arrive with &amp; and the like
 const askedSetup = () => /^(Search needs a one-time setup|Your Google sign-in has run out)/.test($('#fnote').textContent);      // the line under the search box is asking for the setup or a sign-in
-function note(text, q, close) {       // the line under the search box; q adds a way out through YouTube itself
+function note(text, q, close, again) {       // the line under the search box; q adds a way out through YouTube itself; again adds a button that asks YouTube afresh
   const el = $('#fnote'); el.textContent = text || '';
   if (q) {
     const a = document.createElement('a'); a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open this search on YouTube';
     el.append(' ', a, ', then copy the link of the song you want and paste it in the box below.');
   }
   if (close) { const b = document.createElement('button'); b.className = 'small'; b.textContent = 'Close results'; b.onclick = () => { $('#found').innerHTML = ''; foundDraws = []; note(''); }; el.append(' ', b); }
+  if (again) { const b = document.createElement('button'); b.className = 'small'; b.textContent = 'Ask YouTube again'; b.title = 'Gets this search from YouTube again. That uses up one of the day\'s searches.'; b.onclick = () => { $('#q').value = again; findSongs(true); }; el.append(' ', b); }
 }
-function showFound(items, q) {
+function showFound(items, q, t) {     // t: when Google gave this answer, for a search shown from memory
   const el = $('#found'); el.innerHTML = ''; foundDraws = [];
   if (!items.length) { note('No songs found that can play inside Jalsa. Try other words.', q); return; }
-  note(items.length + ' songs found. Only songs that are allowed to play outside YouTube are listed.', null, true);
+  note(items.length + (items.length === 1 ? ' song found. ' : ' songs found. ') + (t ? 'Remembered from ' + findAgo(t) + ', so this did not use up a search.' : 'Only songs that are allowed to play outside YouTube are listed.'), null, true, t && (ytKey || signedIn()) ? q : '');
   items.forEach(x => {
     const d = document.createElement('div'); d.className = 'r';
     const im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
@@ -1275,29 +1301,35 @@ function showFound(items, q) {
     foundDraws.push(draw); draw(); d.append(im, m, add); el.appendChild(d);
   });
 }
-async function findSongs() {
+async function findSongs(fresh) {     // fresh: ask YouTube even when this search is remembered
   const q = $('#q').value.trim(); if (!q) return;
   if (/youtu\.?be/i.test(q)) {          // a YouTube link typed into the search box: just add it
     const r = parseLink(q);
     if (r && r.vid) { addVideo(r.vid); save(); renderList(); $('#q').value = ''; msg('Added 1 song.'); return; }
     if (r && r.list) { importPlaylist(r.list); $('#q').value = ''; return; }
   }
+  const k = findKey(q);
+  if (fresh !== true) {
+    let hit = findCache.get(k);
+    if (!findFresh(hit)) { findLoad(); hit = findCache.get(k); }          // another tab of Jalsa may have made this search
+    if (findFresh(hit)) { if (askedSetup()) showKeyBox(false); showFound(hit.items, q, hit.t); return; }      // remembered: shown without a key, a sign-in or a request
+  }
   const tok = !ytKey && signedIn() ? gTok : '';          // no key saved here, but signed in with Google: the sign-in carries the search
   if (!ytKey && !tok) {
     const ran = !!gTok;                                  // there was a sign-in, and its hour is over
     if (ran) { drawMine(); $('#mineGo').disabled = false; mineMsg(RAN_OUT); }      // the sign-in box shows that too, with its button ready
-    showKeyBox(true);
+    $('#found').innerHTML = ''; foundDraws = []; showKeyBox(true);          // the songs of an earlier search do not stay listed under this line
     note(!GOOGLE.client ? 'Search needs a one-time setup first (the steps are below).'
       : ran ? 'Your Google sign-in has run out (it lasts about an hour). Sign in again under My YouTube playlists, or do the one-time setup below.'
       : 'Search needs a one-time setup first (the steps are below), or a Google sign-in under My YouTube playlists.', q);
     return;
   }
-  const k = q.toLowerCase();
-  if (findCache.has(k)) { showFound(findCache.get(k), q); return; }
+  if (Date.now() - (findBusy.get(k) || 0) < 8000) return;          // these words are already on their way to Google: a double press must not use up two searches
+  findBusy.set(k, Date.now());
   $('#bFind').disabled = true; $('#found').innerHTML = ''; foundDraws = []; note('Searching…');
   try {
-    const j = await yt('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 15, q }, null, tok);
-    const items = (j.items || []).map(it => { const sn = it.snippet || {}, th = sn.thumbnails || {}; return { vid: (it.id || {}).videoId || '', title: plain(sn.title), by: plain(sn.channelTitle), img: (th.medium || th.default || {}).url || '', dur: 0 }; }).filter(x => /^[\w-]{11}$/.test(x.vid));
+    const j = await yt('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 50, q }, null, tok), seen = new Set();          // 50 is the most one search can bring, and it costs the same as 15
+    const items = (j.items || []).map(it => { const sn = it.snippet || {}, th = sn.thumbnails || {}; return { vid: (it.id || {}).videoId || '', title: plain(sn.title), by: plain(sn.channelTitle), img: (th.medium || th.default || {}).url || '', dur: 0 }; }).filter(x => /^[\w-]{11}$/.test(x.vid) && !seen.has(x.vid) && seen.add(x.vid));
     if (items.length) {
       try {                               // one more small request for each song's length and exact title; it does not use up a search
         const v = await yt('videos', { part: 'contentDetails,snippet', id: items.map(x => x.vid).join(',') }, null, tok), by = {};
@@ -1305,24 +1337,23 @@ async function findSongs() {
         items.forEach(x => { const d = by[x.vid]; if (!d) return; x.dur = isoSec((d.contentDetails || {}).duration); if ((d.snippet || {}).title) x.title = d.snippet.title; });
       } catch {}
     }
-    findCache.set(k, items); showFound(items, q);
+    findCache.delete(k); findCache.set(k, { t: Date.now(), items }); findSave(); showFound(items, q);
   } catch (e) {
     const r = e.reason || '';
     if (tok && NO_CHANNEL.test(r)) note('YouTube would not search for this Google account, because it has no YouTube channel. Use another account under My YouTube playlists, or do the one-time setup under Search setup.', q);      // asked first: YouTube sends this one with the same number as a sign-in that ran out
     else if (tok && (e.status === 401 || /UNAUTHENTICATED|authError/.test(r))) { mineFail(e); note('Your Google sign-in has run out (it lasts about an hour). Sign in again under My YouTube playlists, then search again.', q); }
     else note(explain(e), q);
-  }
-  $('#bFind').disabled = false;
+  } finally { findBusy.delete(k); $('#bFind').disabled = false; }
 }
 function showKeyBox(open) {
   $('#keyBox').hidden = !open; $('#keyIn').value = ''; $('#keyDel').style.display = ytKey ? '' : 'none'; $('#keyAlt').hidden = !GOOGLE.client;
   $('#keyMsg').textContent = ytKey ? 'A key is saved in this browser (it ends in …' + ytKey.slice(-4) + '). Search is ready.' : signedIn() ? 'You are signed in with Google, so search already works without a key.' : '';
 }
-$('#bFind').onclick = findSongs;
+$('#bFind').onclick = () => findSongs();
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') findSongs(); });
 $('#bKey').onclick = () => showKeyBox($('#keyBox').hidden);
 $('#keyClose').onclick = () => showKeyBox(false);
-$('#keyDel').onclick = () => { ytKey = ''; try { localStorage.removeItem('pm_key'); } catch {} findCache.clear(); showKeyBox(true); $('#keyMsg').textContent = 'The key was removed from this browser.'; };
+$('#keyDel').onclick = () => { ytKey = ''; try { localStorage.removeItem('pm_key'); } catch {} findCache.clear(); findSave(true); showKeyBox(true); $('#keyMsg').textContent = 'The key was removed from this browser.'; };
 $('#keySave').onclick = async () => {
   const k = $('#keyIn').value.trim(); if (!k) { $('#keyMsg').textContent = 'Paste the key into the box first.'; return; }
   $('#keyMsg').textContent = 'Checking the key with Google…'; $('#keySave').disabled = true;
