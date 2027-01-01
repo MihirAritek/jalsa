@@ -313,7 +313,7 @@
       </div>
       <div class="keybox" id="keyBox" hidden>
         <b>One-time setup for search (free, about 5 minutes)</b>
-        <div>YouTube lets an app search only with a free key from Google. You make the key once with your own Google account and paste it here. It is kept in this browser only, and it is never put in a share link.</div>
+        <div>YouTube lets an app search only with a free key from Google. You make the key once with your own Google account and paste it here. It is kept in this browser only, and it is never put in a share link.<span id="keyAlt" hidden> Signed in under <b>My YouTube playlists</b>? Then search already works without a key.</span></div>
         <ol>
           <li>Open <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">YouTube Data API v3 in Google Cloud</a> and sign in. If it asks, create a project (any name will do). Then click <b>Enable</b>. You can ignore Google's free trial offer: no payment card is needed.</li>
           <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>. Click <b>Create credentials</b>, then <b>API key</b>. If Google asks <b>What data will you be accessing?</b>, choose <b>Public data</b> and click <b>Next</b>.</li>
@@ -341,7 +341,7 @@
       <div class="keybox mine" id="mineBox" hidden>
         <div id="mineOut">
           <b>Your own YouTube playlists</b>
-          <div>Sign in with Google and pick one of your playlists, private ones included. Jalsa can only read your playlists. It cannot change anything in your YouTube account, and nothing about you is kept outside this browser.</div>
+          <div>Sign in with Google and pick one of your playlists, private ones included. While you are signed in, search works without its own setup. Jalsa can only read from your YouTube account. It cannot change anything in it, and nothing about you is kept outside this browser.</div>
           <div class="row">
             <button class="gbtn" id="mineGo" disabled><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button>
             <button id="mineClose">Close</button>
@@ -377,7 +377,7 @@
     <div class="top"><h2 id="howT" tabindex="-1"><img src="logo.svg" alt=""><span id="howName">Welcome to Jalsa</span></h2><button id="howX" aria-label="Close" title="Close">&#10005;</button></div>
     <p class="lead">Jalsa plays the best part of every song, back to back, with no gaps. It takes three steps.</p>
     <ol>
-      <li><div><b>Add your songs.</b> Paste YouTube links into the Add songs box, one per line, and click <b>Add to list</b>. Search works too, after a free one-time setup.<span id="howMine" hidden> You can also click <b>My YouTube playlists</b> and pick from your own.</span></div></li>
+      <li><div><b>Add your songs.</b> Paste YouTube links into the Add songs box, one per line, and click <b>Add to list</b>. Search works too, after a free one-time setup.<span id="howMine" hidden> You can also click <b>My YouTube playlists</b> and pick from your own. Signing in there also makes search work without the setup.</span></div></li>
       <li><div><b>Pick the best part.</b> On each song, type where it should start and stop, for example 0:45 to 1:30.</div></li>
       <li><div><b>Press Start party.</b> Each song blends into the next with no gap.</div></li>
     </ol>
@@ -1220,10 +1220,10 @@ addEventListener('blur', kbAllOff);
 document.addEventListener('visibilitychange', () => { if (document.hidden) kbAllOff(); });
 addEventListener('resize', () => { if (!kbOpen) return; if ($('#kb').classList.contains('narrow') !== innerWidth < 620) { kbAllOff(); kbDraw(); } document.body.style.paddingBottom = ($('#kb').offsetHeight + 24) + 'px'; });
 
-// ---------- song search: asks YouTube's search service, using the person's own free key (kept in this browser only) ----------
+// ---------- song search: asks YouTube's search service, using the person's own free key (kept in this browser only), or their Google sign-in when no key is saved ----------
 let ytKey = ''; try { ytKey = localStorage.getItem('pm_key') || ''; } catch {}
 const findCache = new Map();          // a search already made this session is shown again without asking Google twice
-async function yt(path, params, key, token) {        // token: the pass of a person who signed in with Google, used for their own playlists
+async function yt(path, params, key, token) {        // token: the pass of a person who signed in with Google, used for their own playlists and, when no key is saved, for search
   const u = new URL('https://www.googleapis.com/youtube/v3/' + path);
   Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
   let r; try { r = await fetch(u, { headers: token ? { Authorization: 'Bearer ' + token } : { 'X-Goog-Api-Key': key || ytKey } }); }      // the key or the pass travels in a header, not in the address
@@ -1248,6 +1248,7 @@ function explain(e) {                 // Google's reply when something is wrong,
 }
 const isoSec = d => { const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(d || ''); return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0; };   // PT4M13S -> 253
 const plain = x => { const a = document.createElement('textarea'); a.innerHTML = x || ''; return a.value; };          // search titles arrive with &amp; and the like
+const askedSetup = () => /^(Search needs a one-time setup|Your Google sign-in has run out)/.test($('#fnote').textContent);      // the line under the search box is asking for the setup or a sign-in
 function note(text, q, close) {       // the line under the search box; q adds a way out through YouTube itself
   const el = $('#fnote'); el.textContent = text || '';
   if (q) {
@@ -1281,27 +1282,41 @@ async function findSongs() {
     if (r && r.vid) { addVideo(r.vid); save(); renderList(); $('#q').value = ''; msg('Added 1 song.'); return; }
     if (r && r.list) { importPlaylist(r.list); $('#q').value = ''; return; }
   }
-  if (!ytKey) { showKeyBox(true); note('Search needs a one-time setup first (the steps are below).', q); return; }
+  const tok = !ytKey && signedIn() ? gTok : '';          // no key saved here, but signed in with Google: the sign-in carries the search
+  if (!ytKey && !tok) {
+    const ran = !!gTok;                                  // there was a sign-in, and its hour is over
+    if (ran) { drawMine(); $('#mineGo').disabled = false; mineMsg(RAN_OUT); }      // the sign-in box shows that too, with its button ready
+    showKeyBox(true);
+    note(!GOOGLE.client ? 'Search needs a one-time setup first (the steps are below).'
+      : ran ? 'Your Google sign-in has run out (it lasts about an hour). Sign in again under My YouTube playlists, or do the one-time setup below.'
+      : 'Search needs a one-time setup first (the steps are below), or a Google sign-in under My YouTube playlists.', q);
+    return;
+  }
   const k = q.toLowerCase();
   if (findCache.has(k)) { showFound(findCache.get(k), q); return; }
   $('#bFind').disabled = true; $('#found').innerHTML = ''; foundDraws = []; note('Searching…');
   try {
-    const j = await yt('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 15, q });
+    const j = await yt('search', { part: 'snippet', type: 'video', videoEmbeddable: 'true', videoSyndicated: 'true', maxResults: 15, q }, null, tok);
     const items = (j.items || []).map(it => { const sn = it.snippet || {}, th = sn.thumbnails || {}; return { vid: (it.id || {}).videoId || '', title: plain(sn.title), by: plain(sn.channelTitle), img: (th.medium || th.default || {}).url || '', dur: 0 }; }).filter(x => /^[\w-]{11}$/.test(x.vid));
     if (items.length) {
       try {                               // one more small request for each song's length and exact title; it does not use up a search
-        const v = await yt('videos', { part: 'contentDetails,snippet', id: items.map(x => x.vid).join(',') }), by = {};
+        const v = await yt('videos', { part: 'contentDetails,snippet', id: items.map(x => x.vid).join(',') }, null, tok), by = {};
         (v.items || []).forEach(x => { by[x.id] = x; });
         items.forEach(x => { const d = by[x.vid]; if (!d) return; x.dur = isoSec((d.contentDetails || {}).duration); if ((d.snippet || {}).title) x.title = d.snippet.title; });
       } catch {}
     }
     findCache.set(k, items); showFound(items, q);
-  } catch (e) { note(explain(e), q); }
+  } catch (e) {
+    const r = e.reason || '';
+    if (tok && NO_CHANNEL.test(r)) note('YouTube would not search for this Google account, because it has no YouTube channel. Use another account under My YouTube playlists, or do the one-time setup under Search setup.', q);      // asked first: YouTube sends this one with the same number as a sign-in that ran out
+    else if (tok && (e.status === 401 || /UNAUTHENTICATED|authError/.test(r))) { mineFail(e); note('Your Google sign-in has run out (it lasts about an hour). Sign in again under My YouTube playlists, then search again.', q); }
+    else note(explain(e), q);
+  }
   $('#bFind').disabled = false;
 }
 function showKeyBox(open) {
-  $('#keyBox').hidden = !open; $('#keyIn').value = ''; $('#keyDel').style.display = ytKey ? '' : 'none';
-  $('#keyMsg').textContent = ytKey ? 'A key is saved in this browser (it ends in …' + ytKey.slice(-4) + '). Search is ready.' : '';
+  $('#keyBox').hidden = !open; $('#keyIn').value = ''; $('#keyDel').style.display = ytKey ? '' : 'none'; $('#keyAlt').hidden = !GOOGLE.client;
+  $('#keyMsg').textContent = ytKey ? 'A key is saved in this browser (it ends in …' + ytKey.slice(-4) + '). Search is ready.' : signedIn() ? 'You are signed in with Google, so search already works without a key.' : '';
 }
 $('#bFind').onclick = findSongs;
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') findSongs(); });
@@ -1315,7 +1330,7 @@ $('#keySave').onclick = async () => {
     await yt('videos', { part: 'id', id: 'dQw4w9WgXcQ' }, k);       // a tiny request that does not use up a search
     ytKey = k; try { localStorage.setItem('pm_key', k); } catch {}
     showKeyBox(true); $('#keyMsg').textContent = 'The key works and is saved in this browser (it ends in …' + k.slice(-4) + '). Search is ready.';
-    if ($('#fnote').textContent.startsWith('Search needs')) note('');
+    if (askedSetup()) note('');
   } catch (e) { $('#keyMsg').textContent = explain(e); }
   $('#keySave').disabled = false;
 };
@@ -1389,6 +1404,7 @@ function onToken(r) {
   if (!google.accounts.oauth2.hasGrantedAllScopes(r, G_SCOPE)) { mineMsg('Jalsa was not given permission to see your playlists. Click Sign in with Google again and leave the YouTube box ticked.'); return; }
   gTok = r.access_token; gExp = Date.now() + (Math.max(120, Number(r.expires_in) || 3600) - 60) * 1000; gLists = null; gBusy = false; gBare = false;
   loadMine();
+  if (!ytKey && askedSetup()) { showKeyBox(false); if ($('#q').value.trim()) findSongs(); else note(''); }      // a search was waiting for this sign-in: run it now
 }
 function onTokenErr(e) {
   const t = e && e.type;
