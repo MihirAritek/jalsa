@@ -123,6 +123,25 @@
   .pad { padding:16px 4px 12px; font-weight:700; border-radius:10px; background:var(--pad); border-top:3px solid var(--pc); position:relative; user-select:none; }
   .pad small { position:absolute; top:2px; left:6px; font-size:10px; color:var(--dim); font-weight:400; }
   .pad.hit { background:var(--pc); color:var(--onacc); }
+  /* pop-up keyboard: opened from the DJ desk, stays on top of the page while you play */
+  #bKeys.on { background:var(--accent); border-color:var(--accent); color:var(--onacc); }
+  .kb { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); width:min(960px, calc(100vw - 20px)); z-index:60; box-sizing:border-box;
+        background:var(--panel); border:1px solid var(--edge); border-radius:14px; padding:10px 12px; box-shadow:0 14px 44px rgba(0,0,0,.55); }
+  .kbtop { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .kbtop > b { font-size:15px; margin-right:4px; }
+  .kbtop button { padding:5px 10px; font-size:13px; }
+  .kbs { display:flex; gap:4px; flex-wrap:wrap; }
+  .kbs button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--onacc); font-weight:700; }
+  .kboct { display:flex; align-items:center; gap:6px; margin-left:auto; font-size:13px; font-variant-numeric:tabular-nums; }
+  #kbRange { min-width:74px; text-align:center; color:var(--dim); }
+  #kbKeys { position:relative; display:flex; height:150px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; cursor:pointer; }
+  /* the keys keep piano colors in every theme */
+  .wk { flex:1; position:relative; background:#f7f5fb; border:1px solid #9a93b0; border-top:0; border-radius:0 0 7px 7px; margin-right:-1px; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding-bottom:6px; color:#4a4263; font-size:11px; line-height:1.3; }
+  .bk { position:absolute; top:0; height:62%; box-sizing:border-box; background:#17141f; border:1px solid #000; border-top:0; border-radius:0 0 5px 5px; z-index:1; display:flex; justify-content:center; align-items:flex-end; padding-bottom:5px; color:#cfc9e2; font-size:10px; }
+  .wk.on, .bk.on { background:var(--accent); color:var(--onacc); }
+  .kb .sub { margin-top:8px; }
+  .kb.narrow #kbKeys { height:132px; }
+  .kb.narrow .kh, .kb.narrow .pc { display:none; }
   .sub { color:var(--dim); font-size:12px; margin-top:6px; }
   input:disabled { opacity:.45; }
   /* the same start and stop for every song */
@@ -199,7 +218,7 @@
         <button id="cdCancel" style="display:none">Cancel countdown</button>
         <span id="cdInfo"></span>
       </div>
-      <div class="sub">Keyboard: Space = pause / play, → = next song, ← = previous song, 1 to 8 = sound effects, F = party screen.</div>
+      <div class="sub">Shortcuts: Space = pause / play, → = next song, ← = previous song, 1 to 8 = sound effects, F = party screen, K = keyboard.</div>
     </div>
     <div class="panel desk">
       <h2>DJ desk</h2>
@@ -215,7 +234,10 @@
         </div>
         <div class="pads" id="pads"></div>
       </div>
-      <div class="sub">Tap a pad to fire a sound over the music. Hold Dip to talk over the music, hold Cut to drop it out.</div>
+      <div class="row">
+        <button id="bKeys" aria-pressed="false" title="Opens a keyboard you can play over the music. Shortcut: K">&#127929; Keyboard</button>
+        <span class="sub" style="margin-top:0; flex:1; min-width:220px">Tap a pad to fire a sound over the music. Hold Dip to talk over the music, hold Cut to drop it out. Open the keyboard to play notes over the music.</span>
+      </div>
     </div>
   </section>
   <section>
@@ -264,6 +286,20 @@
     </div>
   </section>
 </main>
+<div class="kb" id="kb" role="dialog" aria-label="Keyboard" hidden>
+  <div class="kbtop">
+    <b>&#127929; Keyboard</b>
+    <div class="kbs" id="kbSounds" role="group" aria-label="Sound"></div>
+    <div class="kboct">
+      <button id="kbLo" title="One octave lower (shortcut: Z)" aria-label="One octave lower">&#9664;&#xFE0E;</button>
+      <span id="kbRange"></span>
+      <button id="kbHi" title="One octave higher (shortcut: X)" aria-label="One octave higher">&#9654;&#xFE0E;</button>
+      <button id="kbClose" title="Close the keyboard (shortcut: Esc)">&#10005; Close</button>
+    </div>
+  </div>
+  <div id="kbKeys"></div>
+  <div class="sub">Play with the mouse or your fingers, and slide across the keys to run through them. <span class="pc">The letter on a key is the computer key that plays it. Z and X move down or up an octave, and Esc closes the keyboard. While it is open, F plays a note, so use the Party screen button. </span>Loudness follows the EFFECTS knob.</div>
+</div>
 <div id="hidden"><div id="p2"></div></div>
 
 <script>
@@ -275,7 +311,7 @@ if (!lists || typeof lists !== 'object' || !Object.keys(lists).length) lists = {
 if (!Array.isArray(lists[listName])) listName = Object.keys(lists)[0];
 let tracks = lists[listName];
 let orphan = null;     // a song still playing after it left the list on screen (list switched, song removed)
-let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80, theme: 'midnight', allOn: false, allStart: 15, allEnd: 75 }, load('pm_cfg', {}));
+let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80, theme: 'midnight', allOn: false, allStart: 15, allEnd: 75, kb: 'piano', kbOct: {} }, load('pm_cfg', {}));
 let duck = 1;                                  // 1 = normal, lower while Dip or Cut is held
 const outVol = () => cfg.vol * duck;           // the music volume actually sent to the players
 const save = () => { lists[listName] = tracks; localStorage.setItem('pm_lists', JSON.stringify(lists)); localStorage.setItem('pm_cur', JSON.stringify(listName)); localStorage.setItem('pm_cfg', JSON.stringify(cfg)); };
@@ -707,11 +743,13 @@ function updatePartyScreen() {
 }
 document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (kbKeyDown(e)) { e.preventDefault(); return; }          // the pop-up keyboard is open and this key plays a note (or moves or closes it)
   if (e.code === 'Space') { e.preventDefault(); $('#bPause').click(); }
   if (e.code === 'ArrowRight') $('#bNext').click();
   if (e.code === 'ArrowLeft') $('#bPrev').click();
   if (e.code === 'KeyF' && !e.ctrlKey && !e.metaKey) $('#bFull').click();
   if (/^(Digit|Numpad)[1-8]$/.test(e.code) && !e.repeat) firePad(Number(e.code.slice(-1)) - 1);
+  if (e.code === 'KeyK' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && e.target.tagName !== 'SELECT') kbShow(true);
 });
 $('#cFade').value = cfg.fade; $('#cLen').value = cfg.len; $('#cLoop').checked = cfg.loop; $('#cVol').value = cfg.vol;
 $('#cFade').onchange = e => { cfg.fade = Math.max(0, Number(e.target.value) || 0); save(); renderList(); knobs.kFade.draw(); };
@@ -935,6 +973,144 @@ PADS.forEach((pd, i) => {
   b.innerHTML = `<small>${i + 1}</small>${pd[1]}`; b.addEventListener('pointerdown', e => { e.preventDefault(); firePad(i); });
   $('#pads').appendChild(b);
 });
+
+// ---------- DJ desk: pop-up keyboard, played over the music (its sounds are made by the browser too) ----------
+// Every sound opens in the octave that suits it. A note is a number: 60 is middle C, and each step is one key to the right.
+const KB_SOUNDS = [['piano', 'Piano', 60], ['organ', 'Organ', 60], ['synth', 'Synth', 60], ['bells', 'Bells', 72], ['bass', 'Bass', 36]];
+const KB_CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon', 'Quote'];
+const KB_HINT = "AWSEDFTGYHUJKOLP;'";
+const KB_NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], KB_SHARP = [0, 2, 5, 7, 9];   // KB_SHARP: the white keys with a black key on their right
+let kbOpen = false;
+const kbDown = new Map(), kbPtr = new Map(), kbHeld = new Map(), kbLive = new Set();   // keys shown pressed, finger or mouse -> note, computer key -> note, notes still sounding
+const kbKind = () => KB_SOUNDS.find(s => s[0] === cfg.kb) || KB_SOUNDS[0];
+const kbBase = () => { const k = kbKind(), b = Number((cfg.kbOct || {})[k[0]]); return b >= 24 && b <= 84 && b % 12 === 0 ? b : k[2]; };   // the leftmost C
+const kbName = n => KB_NOTE[n % 12] + (Math.floor(n / 12) - 1);
+function kbVoice(n) {                                     // one note: it starts now and sounds until off() is called
+  const c = audio(), kind = kbKind()[0], f = 440 * Math.pow(2, (n - 69) / 12), t = c.currentTime + 0.004;
+  if (kbLive.size >= 12) kbLive.values().next().value.off();                     // never more than a dozen notes at once: the oldest gives way
+  const env = c.createGain(), gate = c.createGain(); env.connect(gate); gate.connect(fxOut);
+  const oscs = []; let into = env, tail = 0.15, least = 0.06, life = 20;         // tail: fade after the key is let go. least: shortest a tap can sound. life: longest a note may last
+  const osc = (type, mult, level, cents) => {
+    if (f * mult > 15000) return;
+    const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f * mult; if (cents) o.detune.value = cents;
+    g.gain.value = level; o.connect(g); g.connect(into); o.start(t); oscs.push(o);
+  };
+  const lowpass = (from, to, sec, q) => {                 // the tone starts bright and mellows, as a struck string or a plucked synth does
+    const fl = c.createBiquadFilter(), top = c.sampleRate / 2 - 1000, fit = v => Math.min(top, Math.max(60, v)); fl.type = 'lowpass'; fl.Q.value = q;
+    fl.frequency.setValueAtTime(fit(from), t); fl.frequency.exponentialRampToValueAtTime(fit(to), t + sec); fl.connect(env); into = fl;
+  };
+  const rings = (peak, sec) => { env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(peak, t + 0.004); env.gain.exponentialRampToValueAtTime(0.0001, t + sec); life = sec; };   // dies away by itself
+  const holds = (peak, attack) => { env.gain.setValueAtTime(0.0001, t); env.gain.linearRampToValueAtTime(peak, t + attack); };                                                            // sounds for as long as the key is down
+  if (kind === 'organ') {
+    [[1, 0.5], [2, 0.32], [3, 0.18], [4, 0.1]].forEach(([m, lv]) => osc('sine', m, lv));
+    const lfo = c.createOscillator(), depth = c.createGain(); lfo.frequency.value = 6; depth.gain.value = 5; lfo.connect(depth);   // a slow wobble, like a spinning organ speaker
+    oscs.forEach(o => depth.connect(o.detune)); lfo.start(t); oscs.push(lfo);
+    holds(0.28, 0.012); tail = 0.09;
+  } else if (kind === 'synth') {
+    lowpass(f * 9, Math.max(f * 3, 900), 0.22, 4); osc('sawtooth', 1, 0.5, -8); osc('sawtooth', 1, 0.5, 8); osc('square', 0.5, 0.22);
+    holds(0.23, 0.008); tail = 0.16;
+  } else if (kind === 'bells') {
+    [[1, 0.6], [2.76, 0.3], [5.4, 0.16], [8.93, 0.07]].forEach(([m, lv]) => osc('sine', m, lv));
+    rings(0.42, Math.min(3.2, Math.max(1.2, 3.2 - (n - 60) * 0.03))); tail = 1; least = 0;
+  } else if (kind === 'bass') {
+    lowpass(Math.max(f * 6, 700), Math.max(f * 2.5, 260), 0.18, 3); osc('sawtooth', 1, 0.55); osc('square', 1, 0.2, -6); osc('sine', 0.5, 0.5);
+    holds(0.3, 0.006); tail = 0.12;
+  } else {                                                // piano
+    lowpass(Math.max(f * 7, 1200), Math.max(f * 2.2, 500), 0.7, 0.6); osc('triangle', 1, 0.85); osc('sine', 2, 0.22); osc('sawtooth', 1, 0.14, 4);
+    rings(0.44, Math.min(3.4, Math.max(1.1, 3.4 - (n - 48) * 0.04))); tail = 0.3; least = 0.25;
+  }
+  let gone = false;
+  const off = () => {                                     // let the note go: it fades over "tail" instead of stopping dead
+    if (gone) return; gone = true; clearTimeout(timer); kbLive.delete(v);
+    const at = Math.max(c.currentTime, t + least);
+    gate.gain.setTargetAtTime(0, at, tail / 4); oscs.forEach(o => { try { o.stop(at + tail * 1.6); } catch {} });
+  };
+  const timer = setTimeout(off, life * 1000 + 100);      // a note never hangs, even if the browser misses the key coming up
+  oscs[0].onended = () => { try { gate.disconnect(); } catch {} };
+  const v = { n, kind, off }; kbLive.add(v); return v;
+}
+function kbLight(n) { const el = document.querySelector('#kbKeys [data-n="' + n + '"]'); if (el) el.classList.toggle('on', kbDown.has(n)); }
+function kbOn(n) {                                        // a key goes down: start its note and light it
+  let v = null; try { v = kbVoice(n); } catch (err) { msg('The keyboard has no sound in this browser.'); }
+  kbDown.set(n, (kbDown.get(n) || 0) + 1); kbLight(n); return { n, v };
+}
+function kbOff(h) {                                       // a key comes up
+  if (h.v) h.v.off();
+  const left = (kbDown.get(h.n) || 1) - 1; if (left > 0) kbDown.set(h.n, left); else kbDown.delete(h.n);
+  kbLight(h.n);
+}
+function kbAllOff() {
+  [...kbPtr.values(), ...kbHeld.values()].forEach(h => h && kbOff(h)); kbPtr.clear(); kbHeld.clear();
+  [...kbLive].forEach(v => v.off()); kbDown.clear(); document.querySelectorAll('#kbKeys .on').forEach(el => el.classList.remove('on'));
+}
+function kbDraw() {                                       // two octaves on a wide screen, one on a phone
+  const box = $('#kbKeys'), narrow = innerWidth < 620, count = narrow ? 8 : 15, base = kbBase(), w = 100 / count;
+  $('#kb').classList.toggle('narrow', narrow); box.innerHTML = '';
+  const key = (cls, n) => {
+    const k = document.createElement('div'); k.className = cls; k.dataset.n = n; k.setAttribute('role', 'button'); k.setAttribute('aria-label', kbName(n));
+    const hint = KB_HINT[n - base]; if (hint) { const sp = document.createElement('span'); sp.className = 'kh'; sp.textContent = hint; k.appendChild(sp); }
+    box.appendChild(k); return k;
+  };
+  let n = base, last = base;
+  for (let i = 0; i < count; i++) {
+    const k = key('wk', n), sharp = KB_SHARP.includes(n % 12); last = n;
+    if (n % 12 === 0) { const b = document.createElement('b'); b.textContent = kbName(n); k.appendChild(b); }
+    if (sharp && i < count - 1) { const b = key('bk', n + 1); b.style.left = ((i + 1) * w - w * 0.3) + '%'; b.style.width = (w * 0.6) + '%'; }
+    n += sharp ? 2 : 1;
+  }
+  kbDown.forEach((cnt, note) => kbLight(note));
+  $('#kbRange').textContent = kbName(base) + ' to ' + kbName(last);
+  $('#kbLo').disabled = base <= 24; $('#kbHi').disabled = base >= 84;
+  document.querySelectorAll('#kbSounds button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === kbKind()[0])));
+}
+function kbShow(open) {
+  kbOpen = open; $('#kb').hidden = !open; $('#bKeys').classList.toggle('on', open); $('#bKeys').setAttribute('aria-pressed', String(open));
+  if (open) { try { audio(); } catch {} kbDraw(); } else kbAllOff();
+  document.body.style.paddingBottom = open ? ($('#kb').offsetHeight + 24) + 'px' : '';   // so the page can still scroll clear of the keyboard
+}
+function kbShift(d) {                                     // one octave down or up; each sound remembers its own
+  const b = Math.min(84, Math.max(24, kbBase() + d)); if (b === kbBase()) return;
+  kbAllOff(); cfg.kbOct = Object.assign({}, cfg.kbOct, { [kbKind()[0]]: b }); save(); kbDraw();
+}
+function kbKeyDown(e) {                                   // true when the open keyboard used this key press
+  if (!kbOpen || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'SELECT') return false;
+  if (e.code === 'Escape') { kbShow(false); return true; }
+  if (e.code === 'KeyZ' || e.code === 'KeyX') { if (!e.repeat) kbShift(e.code === 'KeyZ' ? -12 : 12); return true; }
+  const i = KB_CODES.indexOf(e.code); if (i < 0) return false;
+  if (!e.repeat && !kbHeld.has(e.code)) kbHeld.set(e.code, kbOn(kbBase() + i));
+  return true;
+}
+KB_SOUNDS.forEach(([k, label]) => {
+  const b = document.createElement('button'); b.textContent = label; b.dataset.k = k; b.setAttribute('aria-pressed', 'false');
+  b.onclick = () => { cfg.kb = k; save(); kbDraw(); };
+  $('#kbSounds').appendChild(b);
+});
+$('#bKeys').onclick = () => kbShow(!kbOpen);
+$('#kbClose').onclick = () => kbShow(false);
+$('#kbLo').onclick = () => kbShift(-12);
+$('#kbHi').onclick = () => kbShift(12);
+$('#kb').addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });   // a click on these buttons does not take the computer keys away from the notes
+const kbAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('#kbKeys [data-n]') : null; };
+const kbMove = e => {                                     // slide across the keys and each one plays as you pass it
+  if (!kbPtr.has(e.pointerId)) return;
+  const k = kbAt(e), n = k ? Number(k.dataset.n) : null, h = kbPtr.get(e.pointerId);
+  if ((h ? h.n : null) === n) return;
+  if (h) kbOff(h);
+  kbPtr.set(e.pointerId, n == null ? null : kbOn(n));
+};
+const kbUp = e => { const h = kbPtr.get(e.pointerId); if (h) kbOff(h); kbPtr.delete(e.pointerId); };
+$('#kbKeys').addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  e.preventDefault(); try { $('#kbKeys').setPointerCapture(e.pointerId); } catch {}
+  kbPtr.set(e.pointerId, null); kbMove(e);
+});
+$('#kbKeys').addEventListener('pointermove', kbMove);
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('#kbKeys').addEventListener(ev, kbUp));
+$('#kbKeys').addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keyup', e => { const h = kbHeld.get(e.code); if (h) { kbHeld.delete(e.code); kbOff(h); } });
+addEventListener('blur', kbAllOff);
+document.addEventListener('visibilitychange', () => { if (document.hidden) kbAllOff(); });
+addEventListener('resize', () => { if (!kbOpen) return; if ($('#kb').classList.contains('narrow') !== innerWidth < 620) { kbAllOff(); kbDraw(); } document.body.style.paddingBottom = ($('#kb').offsetHeight + 24) + 'px'; });
 
 // ---------- song search: asks YouTube's search service, using the person's own free key (kept in this browser only) ----------
 let ytKey = ''; try { ytKey = localStorage.getItem('pm_key') || ''; } catch {}
