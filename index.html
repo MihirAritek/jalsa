@@ -167,6 +167,13 @@
   .r img { width:96px; height:54px; object-fit:cover; border-radius:5px; background:#000; display:block; }
   .r .title { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .r .by { color:var(--dim); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* the old address: a bar that carries the saved lists and settings over to the new address */
+  .movebar { margin:14px 20px 0; padding:10px 14px; border:1px solid var(--accent); border-radius:12px; background:var(--panel); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .movebar[hidden] { display:none; }
+  .movebar .txt { flex:1; min-width:240px; }
+  .movebar .txt div { color:var(--dim); font-size:13px; margin-top:2px; }
+  .movebar a.go { background:var(--accent); border:1px solid var(--accent); color:var(--onacc); font-weight:700; border-radius:8px; padding:8px 12px; text-decoration:none; }
+  .movebar a.go:hover { border-color:var(--accent2); }
 </style>
 </head>
 <body>
@@ -176,6 +183,12 @@
   <div class="hint" id="hook">No intros. No outros. Just Jalsa.</div>
   <div class="themes" id="themes" role="group" aria-label="Color theme"><span>Theme</span><b id="thName"></b></div>
 </header>
+<div class="movebar" id="moveBar" hidden>
+  <div class="txt"><b>Jalsa has a new home: jalsaparty.live</b><div id="mvNote"></div></div>
+  <a class="go" id="mvGo" href="https://jalsaparty.live/" target="_blank" rel="noopener">Move my lists and settings there</a>
+  <button id="mvKey" hidden title="Copies your search key, so you can paste it into Search setup at the new address">Copy search key</button>
+  <button id="mvHide" title="Hides this bar until you open Jalsa again">Not now</button>
+</div>
 <main>
   <section>
     <div class="panel">
@@ -1212,6 +1225,103 @@ $('#keySave').onclick = async () => {
   $('#keySave').disabled = false;
 };
 
+// ---------- moving to the new address ----------
+// What you save belongs to the address it was saved at, so the old address hands the lists and settings to the new one inside a link.
+// The browser opens that link itself, and the part after the # never leaves this device. The search key is never put in it.
+const HOME = 'https://jalsaparty.live/', OLD_HOME = 'mihiraritek.github.io';
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const numIn = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : d;
+const toB64 = str => { const u = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const fromB64 = b => { const s = atob(b.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new TextDecoder().decode(u); };
+function moveLink(base) {        // every saved list and the settings, packed into a link to the new address
+  save();
+  const out = {};
+  Object.entries(lists).forEach(([n, l]) => { out[n] = l.map(t => {
+    const o = { vid: t.vid, start: t.start || 0, end: t.end == null ? null : t.end };
+    if (t.title) o.title = t.title; if (t.fade != null) o.fade = t.fade; if (t.shape) o.shape = t.shape; if (t.own) o.own = 1; if (t.dur > 0) o.dur = t.dur;
+    return o;
+  }); });
+  return (base || HOME) + '#move=' + toB64(JSON.stringify({ v: 1, cur: listName, cfg, lists: out }));
+}
+function cleanTrack(x) {         // one song from a moving link, checked piece by piece: a link can be typed by anyone
+  if (!x || typeof x !== 'object' || typeof x.vid !== 'string' || !/^[\w-]{11}$/.test(x.vid)) return null;
+  const t = { vid: x.vid, title: typeof x.title === 'string' ? x.title.slice(0, 300) : '', start: numIn(x.start, 0, 86400, 0), end: numIn(x.end, 0, 86400, null) };
+  const f = numIn(x.fade, 0, 15, null); if (f != null) t.fade = Math.round(f);
+  if (typeof x.shape === 'string' && x.shape !== 's' && has(SHAPES, x.shape)) t.shape = x.shape;
+  if (x.own) t.own = true;
+  const d = numIn(x.dur, 1, 86400, null); if (d != null) t.dur = d;
+  return t;
+}
+function cleanCfg(c) {           // the settings from a moving link: only the settings Jalsa knows, and only sensible values
+  const o = {}; if (!c || typeof c !== 'object') return o;
+  [['len', 86400], ['fade', 60], ['vol', 100], ['fx', 100]].forEach(([k, hi]) => { const v = numIn(c[k], 0, hi, null); if (v != null) o[k] = v; });
+  ['loop', 'shuffle', 'allOn'].forEach(k => { if (typeof c[k] === 'boolean') o[k] = c[k]; });
+  ['allStart', 'allEnd'].forEach(k => { if (c[k] === null) o[k] = null; else { const v = numIn(c[k], 0, 86400, null); if (v != null) o[k] = Math.round(v); } });
+  if (THEMES.some(t => t[0] === c.theme)) o.theme = c.theme;
+  if (KB_SOUNDS.some(k => k[0] === c.kb)) o.kb = c.kb;
+  if (c.kbOct && typeof c.kbOct === 'object') { o.kbOct = {}; KB_SOUNDS.forEach(k => { const b = c.kbOct[k[0]]; if (typeof b === 'number' && b >= 24 && b <= 84 && b % 12 === 0) o.kbOct[k[0]] = b; }); }
+  return o;
+}
+function takeMove(d) {           // puts what the link carries into this address, and gives back the line to show afterwards
+  if (!d || d.v !== 1 || !d.lists || typeof d.lists !== 'object' || Array.isArray(d.lists)) throw new Error('not a moving link');
+  const nm = n => { n = String(n).trim().slice(0, 40); return n && n !== '__proto__' ? n : 'List'; };
+  const inc = Object.entries(d.lists).filter(e => Array.isArray(e[1])).slice(0, 100).map(([n, l]) => [nm(n), l.slice(0, 5000).map(cleanTrack).filter(Boolean)]);
+  const sig = l => JSON.stringify(l.map(t => [t.vid, t.start || 0, t.end == null ? null : t.end, t.fade == null ? null : t.fade, t.shape || null, !!t.own]));
+  const want = typeof d.cur === 'string' ? nm(d.cur) : '', count = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  let note;
+  if (!Object.values(lists).some(l => l.length)) {        // nothing is saved at this address yet: it becomes a copy of the old one
+    if (!inc.length) inc.push(['My party', []]);
+    lists = {}; inc.forEach(([n, l]) => { lists[uniqName(n)] = l; });
+    listName = has(lists, want) ? want : Object.keys(lists)[0]; tracks = lists[listName];
+    Object.assign(cfg, cleanCfg(d.cfg));
+    if (cfg.allStart != null && cfg.allEnd != null && cfg.allEnd <= cfg.allStart) { cfg.allOn = false; cfg.allStart = 15; cfg.allEnd = 75; }
+    const full = inc.filter(e => e[1].length), n = full.reduce((a, e) => a + e[1].length, 0);
+    note = 'Welcome to the new home of Jalsa. ' + (n ? 'Your ' + (full.length === 1 ? 'list' : full.length + ' lists') + ' (' + count(n, 'song') + ') and your settings came over from the old address.'
+      : 'Your settings came over from the old address. There were no saved songs to bring.');
+  } else {                                                // this address already has songs: add the lists that are not here yet, and leave the rest alone
+    let added = 0, n = 0, here = 0, show = null;
+    inc.forEach(([name, l]) => {
+      if (!l.length) return;
+      if (Object.keys(lists).some(k => (k === name || k.startsWith(name + ' ')) && sig(lists[k]) === sig(l))) { here++; return; }
+      const k = uniqName(name); lists[k] = l; added++; n += l.length; if (!show || name === want) show = k;
+    });
+    if (show) { listName = show; tracks = lists[show]; }
+    note = added ? 'Added ' + count(added, 'list') + ' (' + count(n, 'song') + ') from the old address.' + (here ? ' ' + (here === 1 ? '1 list was' : here + ' lists were') + ' already here.' : '') + ' The settings at this address were kept.'
+      : 'Everything from the old address is already here. Nothing was changed.';
+  }
+  save();
+  return note;
+}
+function readMove() {            // this address was opened with a moving link
+  if (!/^#move=[\w-]+$/.test(location.hash)) return false;
+  const data = location.hash.slice(6);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (location.hash) return false;                        // the link could not be taken out of the address bar: leave it unused, so it is not read again on every reload
+  let note; try { note = takeMove(JSON.parse(fromB64(data))); } catch { note = 'That moving link could not be used, so nothing here was changed.'; }
+  try { sessionStorage.setItem('pm_note', note); } catch {}
+  location.reload(); return true;                         // start again from what is now saved, so every knob and box shows the moved settings
+}
+function offerMove() {           // the old address: show the bar. This runs only once the new address has answered.
+  const bar = $('#moveBar'), go = $('#mvGo'); if (!bar.hidden) return;
+  let hide = false, when = 0; try { hide = !!sessionStorage.getItem('pm_mvhide'); when = Number(localStorage.getItem('pm_moved')) || 0; } catch {}
+  if (hide) return;
+  const note = t => { $('#mvNote').textContent = t; };
+  const draw = () => {
+    $('#mvKey').hidden = !ytKey;
+    note(when ? 'You moved your lists there on ' + new Date(when).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '. Please use jalsaparty.live from now on. If you change a list here, move again to send it over.'
+      : 'What you saved here stays in this browser at the old address. One click carries your lists and settings to the new address, in a new tab.');
+  };
+  const fill = () => { try { go.href = moveLink(); } catch { go.href = HOME; } };     // packed at the moment of the click, so it carries the lists as they are now
+  ['click', 'auxclick', 'contextmenu'].forEach(ev => go.addEventListener(ev, fill));
+  go.addEventListener('click', () => { when = Date.now(); try { localStorage.setItem('pm_moved', String(when)); } catch {} setTimeout(draw, 0); });
+  $('#mvKey').onclick = async () => {
+    try { await navigator.clipboard.writeText(ytKey); note('Search key copied. At jalsaparty.live, click Search setup, paste it in the box, and click Save key.'); }
+    catch { note('The browser did not allow the copy. You can copy the key again in Google Cloud, under Credentials.'); }
+  };
+  $('#mvHide').onclick = () => { bar.hidden = true; try { sessionStorage.setItem('pm_mvhide', '1'); } catch {} };
+  draw(); bar.hidden = false;
+}
+
 // ---------- YouTube players ----------
 function onYouTubeIframeAPIReady() {
   const make = (id, small) => new YT.Player(id, {
@@ -1226,7 +1336,10 @@ if (location.protocol === 'file:') {
 } else {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
 }
-readSharedList();
+if (location.hostname === OLD_HOME) { const im = new Image(); im.onload = offerMove; im.src = HOME + 'logo.svg?t=' + Date.now(); }   // offered only when the new address really answers
+try { const n = sessionStorage.getItem('pm_note'); if (n) { sessionStorage.removeItem('pm_note'); setTimeout(() => msg(n), 0); } } catch {}
+if (!readMove()) readSharedList();
+addEventListener('hashchange', readMove);     // a moving link opened in a tab that already shows Jalsa
 renderList();
 </script>
 </body>
