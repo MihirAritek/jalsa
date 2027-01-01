@@ -330,7 +330,7 @@
       </div>
       <div id="fnote"></div>
       <div id="found"></div>
-      <textarea id="links" style="margin-top:8px" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
+      <textarea id="links" style="margin-top:8px" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it. A Jalsa share link works here too."></textarea>
       <div class="row" style="margin-top:8px">
         <button class="primary" id="bAdd">Add to list</button>
         <button id="bMine" hidden title="Sign in with Google and pick from your own YouTube playlists, private ones included">My YouTube playlists</button>
@@ -430,6 +430,8 @@ function parseLink(line) {
   if (/^[\w-]{11}$/.test(line)) return { vid: line };
   let u; try { u = new URL(line.startsWith('http') ? line : 'https://' + line); } catch { return null; }
   const v = u.searchParams.get('v'), list = u.searchParams.get('list');
+  const sh = !v && !list && /^#s=(.+)$/.exec(u.hash);       // a Jalsa share link: its songs come in with their own times
+  if (sh) { const l = decodeList(sh[1]); return l.length ? { share: l } : null; }
   if (v) return { vid: v };
   if (u.hostname.includes('youtu.be')) return { vid: u.pathname.slice(1, 12) };
   const m = u.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/); if (m) return { vid: m[2] };
@@ -480,14 +482,19 @@ $('#bShare').onclick = async () => {
   try { await navigator.clipboard.writeText(url); msg('Share link copied (' + tracks.length + ' songs). Paste it into a message, or open it on another device.' + (tracks.some(t => span(t).all) ? ' It carries the times as they play now, with the every-song setting applied.' : '')); }
   catch { prompt('Copy this link:', url); }
 };
+// a share link's text, back into songs
+const decodeList = s => {
+  s = String(s || ''); try { s = decodeURIComponent(s); } catch {}
+  return s.split('~').map(x => { const [vid, a, b, f, sh] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f), shape: SHAPES[sh] && sh !== 's' ? sh : null } : null; }).filter(Boolean);
+};
 function readSharedList() {
   const m = location.hash.match(/^#s=(.+)$/); if (!m) return;
-  const list = m[1].split('~').map(x => { const [vid, a, b, f, sh] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f), shape: SHAPES[sh] && sh !== 's' ? sh : null } : null; }).filter(Boolean);
+  const list = decodeList(m[1]);
   history.replaceState(null, '', location.pathname + location.search);
   if (!list.length || m[1] === encodeList()) return;
   if (tracks.length) { const k = uniqName('Shared list'); lists[k] = list; switchList(k); } else { tracks = list; save(); }
   tracks.forEach(fetchTitle);
-  setTimeout(() => msg('Loaded ' + list.length + ' songs from the share link into the list "' + listName + '".'), 0);
+  setTimeout(() => msg('Loaded ' + list.length + (list.length === 1 ? ' song' : ' songs') + ' from the share link into the list "' + listName + '".'), 0);
 }
 function importPlaylist(list) {
   msg('Reading the playlist…');
@@ -506,14 +513,16 @@ function importPlaylist(list) {
   }, 500);
 }
 $('#bAdd').onclick = () => {
-  let n = 0, badLines = 0;
+  let n = 0, badLines = 0, shared = 0;
   $('#links').value.split(/\s+/).forEach(line => {
     if (!line.trim()) return;
     const r = parseLink(line);
-    if (!r) badLines++; else if (r.vid) { addVideo(r.vid); n++; } else importPlaylist(r.list);
+    if (!r) badLines++;
+    else if (r.share) { r.share.forEach(t => { tracks.push(t); fetchTitle(t); }); n += r.share.length; shared += r.share.length; }      // a Jalsa share link pasted here
+    else if (r.vid) { addVideo(r.vid); n++; } else importPlaylist(r.list);
   });
   $('#links').value = ''; save(); renderList();
-  if (n || badLines) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.'));
+  if (n || badLines) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (!shared ? '' : shared === n ? ' from the Jalsa share link, with their times' : ', ' + shared + ' of them from a Jalsa share link with their times') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.'));
 };
 $('#bClear').onclick = () => { if (confirm('Remove every song from the list "' + listName + '"?')) { if (tracks[cur]) orphan = tracks[cur]; tracks = []; cur = -1; queue = []; hist = []; cancelCd(); save(); renderList(); } };
 
@@ -1621,7 +1630,7 @@ let arrived = false;      // this page load shows the line that follows a move f
 try { const n = sessionStorage.getItem('pm_note'); if (n) { arrived = true; sessionStorage.removeItem('pm_note'); setTimeout(() => msg(n), 0); } } catch {}
 const moving = readMove();
 if (!moving) readSharedList();
-addEventListener('hashchange', readMove);     // a moving link opened in a tab that already shows Jalsa
+addEventListener('hashchange', () => { if (readMove() || !/^#s=/.test(location.hash)) return; readSharedList(); renderList(); });     // a moving link or a share link opened in a tab that already shows Jalsa
 renderList();
 // a first visit with no songs saved: show the welcome, once. Never on top of a move, and never to someone who already has songs.
 try { if (!moving && !arrived && location.protocol !== 'file:' && !localStorage.getItem('pm_how') && !Object.values(lists).some(l => l.length)) showHow(true); } catch {}
