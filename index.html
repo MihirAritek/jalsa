@@ -181,6 +181,7 @@
   @media (max-width:500px) { .pl { grid-template-columns:minmax(0,1fr); } }       /* on a phone the two buttons go under the name */
   .pl .title { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pl .by { color:var(--dim); font-size:12px; }
+  .pl.note .nm { font-size:13px; line-height:1.45; }
   #mineMsg:empty { display:none; }
   /* the old address: a bar that carries the saved lists and settings over to the new address */
   .movebar { margin:14px 20px 0; padding:10px 14px; border:1px solid var(--accent); border-radius:12px; background:var(--panel); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
@@ -1325,7 +1326,8 @@ const GOOGLE = { client: '819220531238-0nm5cn5cdcjlk8d27mo24n68pl198tkg.apps.goo
 const G_SCOPE = 'https://www.googleapis.com/auth/youtube.readonly';
 const MINE_MAX = 500;                   // the most songs read from one playlist
 const VIS = { private: 'Private', unlisted: 'Unlisted', public: 'Public' };
-let gTok = '', gExp = 0, gClient = null, gsiP = null, gLists = null, gBusy = false;
+const NO_CHANNEL = /youtubeSignupRequired|channelNotFound/;      // YouTube's words for a Google account that never made a YouTube channel
+let gTok = '', gExp = 0, gClient = null, gsiP = null, gLists = null, gBusy = false, gBare = false;      // gBare: the signed-in account has no YouTube channel
 const mineMsg = t => { $('#mineMsg').textContent = t || ''; };
 const signedIn = () => !!gTok && Date.now() < gExp;
 const cut = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1) + '\u2026' : t; };
@@ -1344,10 +1346,17 @@ function drawMine() {
   const on = !!GOOGLE.client;
   $('#bMine').hidden = !on; $('#howMine').hidden = !on;
   if (!on) { $('#mineBox').hidden = true; return; }
-  const inn = signedIn(); if (!inn) { gTok = ''; gLists = null; }
+  const inn = signedIn(); if (!inn) { gTok = ''; gLists = null; gBare = false; }
   $('#mineOut').hidden = inn; $('#mineIn').hidden = !inn;
   const el = $('#mineList'); el.innerHTML = '';
   if (!inn || !gLists) return;
+  if (gBare) {                          // say so, and offer the way out
+    const d = document.createElement('div'); d.className = 'pl note';
+    const m = document.createElement('div'); m.className = 'nm'; m.textContent = 'This Google account has no YouTube channel, so it has no playlists of its own. If your playlists are under another Google account, switch to that one.';
+    const sw = document.createElement('button'); sw.className = 'small'; sw.textContent = 'Use another account'; sw.title = 'Signs out here and lets you pick a different Google account'; sw.disabled = gBusy; sw.onclick = swapAccount;
+    const acts = document.createElement('div'); acts.className = 'acts'; acts.append(sw);
+    d.append(m, acts); el.appendChild(d);
+  }
   gLists.forEach(p => {
     const d = document.createElement('div'); d.className = 'pl';
     const m = document.createElement('div'); m.className = 'nm';
@@ -1372,13 +1381,13 @@ function signIn() {
   try {
     if (!gClient) gClient = google.accounts.oauth2.initTokenClient({ client_id: GOOGLE.client, scope: G_SCOPE, callback: onToken, error_callback: onTokenErr });
     mineMsg('A Google window has opened. Choose your account there.');
-    gClient.requestAccessToken();       // Google's own window; it has to be opened straight from this click
+    gClient.requestAccessToken({ prompt: 'select_account' });       // Google's own window; it has to be opened straight from this click. It always asks which Google account to use.
   } catch { mineMsg('Google\'s sign-in did not start. Reload the page and try again.'); }
 }
 function onToken(r) {
   if (!r || r.error || !r.access_token) { mineMsg(r && r.error === 'access_denied' ? 'The sign-in was cancelled, so nothing was read.' : 'Google did not finish the sign-in. Please try again.'); return; }
   if (!google.accounts.oauth2.hasGrantedAllScopes(r, G_SCOPE)) { mineMsg('Jalsa was not given permission to see your playlists. Click Sign in with Google again and leave the YouTube box ticked.'); return; }
-  gTok = r.access_token; gExp = Date.now() + (Math.max(120, Number(r.expires_in) || 3600) - 60) * 1000; gLists = null; gBusy = false;
+  gTok = r.access_token; gExp = Date.now() + (Math.max(120, Number(r.expires_in) || 3600) - 60) * 1000; gLists = null; gBusy = false; gBare = false;
   loadMine();
 }
 function onTokenErr(e) {
@@ -1388,14 +1397,15 @@ function onTokenErr(e) {
         : 'Google did not finish the sign-in. Please try again.');
 }
 function signOut() {
-  const t = gTok; gTok = ''; gExp = 0; gLists = null; gBusy = false;
+  const t = gTok; gTok = ''; gExp = 0; gLists = null; gBusy = false; gBare = false;
   try { if (t) google.accounts.oauth2.revoke(t, () => {}); } catch {}       // also takes back the permission at Google
   drawMine(); $('#mineGo').disabled = false;
   mineMsg('Signed out. Jalsa can no longer read your playlists until you sign in again.');
 }
+function swapAccount() { signOut(); signIn(); }      // one click: forget this account, then let the person pick another in Google's window
 function mineFail(e) {                  // Google's reply when something is wrong, in plain words
   const r = e.reason || '';
-  if (/youtubeSignupRequired|channelNotFound/.test(r)) { mineMsg('This Google account has no YouTube channel yet, so it has no playlists to show.'); return; }
+  if (NO_CHANNEL.test(r)) { mineMsg('This Google account has no YouTube channel, so there is nothing to read there. If your playlists are under another Google account, sign out and sign in with that one.'); return; }
   if (e.status === 401 || /UNAUTHENTICATED|authError/.test(r)) { gTok = ''; gLists = null; gBusy = false; drawMine(); $('#mineGo').disabled = false; mineMsg(RAN_OUT); return; }
   mineMsg(r === 'offline' ? 'Could not reach Google. Check the internet connection and try again.'
         : /quotaExceeded|dailyLimitExceeded|rateLimitExceeded|RATE_LIMIT_EXCEEDED|RESOURCE_EXHAUSTED/.test(r) || e.status === 429 ? 'Google\'s daily allowance for Jalsa is used up for now. The count starts again at midnight Pacific time.'
@@ -1405,22 +1415,30 @@ function mineFail(e) {                  // Google's reply when something is wron
         : 'That did not work. Google said: "' + String(e.message || '').slice(0, 200) + '"');
 }
 async function loadMine() {             // the person's own playlists, and their liked videos as one more
-  const tok = gTok; gBusy = true; drawMine(); mineMsg('Reading your playlists\u2026');
+  const tok = gTok; gBusy = true; gBare = false; drawMine(); mineMsg('Reading your playlists\u2026');
   try {
-    const out = [];
+    const out = []; let bare = false;
     const c = await yt('channels', { part: 'contentDetails', mine: 'true' }, null, tok);
-    const likes = ((((c.items || [])[0] || {}).contentDetails || {}).relatedPlaylists || {}).likes;
+    const ch = (c.items || [])[0];
+    const likes = (((ch || {}).contentDetails || {}).relatedPlaylists || {}).likes;
     if (likes) out.push({ id: likes, title: 'Liked videos', n: null, vis: 'private' });
-    let page = '';
-    for (let i = 0; i < 4; i++) {       // up to 200 playlists
-      const q = { part: 'snippet,contentDetails,status', mine: 'true', maxResults: 50 }; if (page) q.pageToken = page;
-      const j = await yt('playlists', q, null, tok);
-      (j.items || []).forEach(x => { if (x && x.id) out.push({ id: x.id, title: (x.snippet || {}).title || 'Untitled playlist', n: (x.contentDetails || {}).itemCount, vis: (x.status || {}).privacyStatus || '' }); });
-      page = j.nextPageToken || ''; if (!page) break;
+    try {
+      let page = '';
+      for (let i = 0; i < 4; i++) {     // up to 200 playlists
+        const q = { part: 'snippet,contentDetails,status', mine: 'true', maxResults: 50 }; if (page) q.pageToken = page;
+        const j = await yt('playlists', q, null, tok);
+        (j.items || []).forEach(x => { if (x && x.id) out.push({ id: x.id, title: (x.snippet || {}).title || 'Untitled playlist', n: (x.contentDetails || {}).itemCount, vis: (x.status || {}).privacyStatus || '' }); });
+        page = j.nextPageToken || ''; if (!page) break;
+      }
+    } catch (e) { if (!NO_CHANNEL.test(e.reason || '')) throw e; bare = true; }
+    if (!ch && !out.length) bare = true;
+    if (bare && !out.length) {          // no channel means no playlists of its own, but YouTube may still hand over the videos this account liked
+      try { const v = await yt('videos', { part: 'id', myRating: 'like', maxResults: 1 }, null, tok); if ((v.items || []).length) out.push({ id: '', liked: true, title: 'Liked videos', n: null, vis: 'private' }); }
+      catch (e) { if (e.status === 401 || e.reason === 'offline') throw e; }
     }
     if (tok !== gTok) return;           // signed out in the meantime
-    gLists = out; gBusy = false; drawMine();
-    mineMsg(out.length ? 'Pick a playlist. Its songs come in with the usual start and stop, ready to trim.' : 'This account has no playlists yet.');
+    gLists = out; gBare = bare; gBusy = false; drawMine();
+    mineMsg(bare ? (out.length ? 'The liked videos of this account can still be added.' : '') : out.length ? 'Pick a playlist. Its songs come in with the usual start and stop, ready to trim.' : 'This account has no playlists yet.');
   } catch (e) { if (tok === gTok) { gBusy = false; drawMine(); mineFail(e); } }
 }
 async function addMine(p, asNew) {      // one playlist's songs go into the open list, or into a new list of their own
@@ -1429,16 +1447,26 @@ async function addMine(p, asNew) {      // one playlist's songs go into the open
   const tok = gTok, name = '"' + cut(p.title, 50) + '"'; gBusy = true; drawMine(); mineMsg('Reading ' + name + '\u2026');
   try {
     const ids = [], names = new Map(), info = new Map(); let page = '', more = false;
-    for (let i = 0; i < MINE_MAX / 50; i++) {
-      const q = { part: 'snippet,contentDetails', playlistId: p.id, maxResults: 50 }; if (page) q.pageToken = page;
-      const j = await yt('playlistItems', q, null, tok);
-      (j.items || []).forEach(it => { const v = (it.contentDetails || {}).videoId || ((it.snippet || {}).resourceId || {}).videoId || ''; if (/^[\w-]{11}$/.test(v) && !names.has(v)) { names.set(v, (it.snippet || {}).title || ''); ids.push(v); } });
-      page = j.nextPageToken || ''; if (!page) break;
-      if (i === MINE_MAX / 50 - 1) more = true;
-    }
-    for (let i = 0; i < ids.length; i += 50) {          // one small request per 50 songs: how long each is, and whether it may play outside YouTube
-      const v = await yt('videos', { part: 'snippet,contentDetails,status', id: ids.slice(i, i + 50).join(',') }, null, tok);
-      (v.items || []).forEach(x => info.set(x.id, x));
+    if (p.liked) {                      // an account with no channel: its liked videos come straight from YouTube's list of the videos it rated
+      for (let i = 0; i < MINE_MAX / 50; i++) {
+        const q = { part: 'snippet,contentDetails,status', myRating: 'like', maxResults: 50 }; if (page) q.pageToken = page;
+        const j = await yt('videos', q, null, tok);
+        (j.items || []).forEach(x => { const v = (x && x.id) || ''; if (/^[\w-]{11}$/.test(v) && !info.has(v)) { info.set(v, x); ids.push(v); } });
+        page = j.nextPageToken || ''; if (!page) break;
+        if (i === MINE_MAX / 50 - 1) more = true;
+      }
+    } else {
+      for (let i = 0; i < MINE_MAX / 50; i++) {
+        const q = { part: 'snippet,contentDetails', playlistId: p.id, maxResults: 50 }; if (page) q.pageToken = page;
+        const j = await yt('playlistItems', q, null, tok);
+        (j.items || []).forEach(it => { const v = (it.contentDetails || {}).videoId || ((it.snippet || {}).resourceId || {}).videoId || ''; if (/^[\w-]{11}$/.test(v) && !names.has(v)) { names.set(v, (it.snippet || {}).title || ''); ids.push(v); } });
+        page = j.nextPageToken || ''; if (!page) break;
+        if (i === MINE_MAX / 50 - 1) more = true;
+      }
+      for (let i = 0; i < ids.length; i += 50) {        // one small request per 50 songs: how long each is, and whether it may play outside YouTube
+        const v = await yt('videos', { part: 'snippet,contentDetails,status', id: ids.slice(i, i + 50).join(',') }, null, tok);
+        (v.items || []).forEach(x => info.set(x.id, x));
+      }
     }
     if (tok !== gTok) return;           // signed out in the meantime
     const ok = ids.filter(v => { const st = (info.get(v) || {}).status; return !!st && st.embeddable !== false && st.privacyStatus !== 'private'; }), left = ids.length - ok.length;
