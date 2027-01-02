@@ -174,6 +174,15 @@
   #fnote:empty { display:none; }
   #found { margin-top:8px; display:flex; flex-direction:column; gap:4px; max-height:310px; overflow:auto; }
   #found:empty { display:none; }
+  body[data-src]:not([data-src="yt"]) .ytonly { display:none !important; }     /* YouTube's own tools leave the page while a list from another music source is on screen */
+  #srcNote { color:var(--dim); font-size:13px; margin:0 0 8px; }
+  body:not([data-src="own"]) .ownonly { display:none !important; }              /* the tools for music files show only on an own-music list */
+  body[data-src="own"] #stage .layer { visibility:hidden; }                     /* no video to show for a music file */
+  body[data-src="own"] #bShare { display:none; }                                /* the files stay on this device, so a link could not carry the list */
+  .clip.cutline { margin-top:6px; }
+  #fxRow { margin-top:12px; align-items:center; }
+  #recBtn.on { background:#c62828; border-color:#c62828; color:#fff; }
+  #ownArt { font-size:22px; font-weight:600; padding:0 28px; text-align:center; }
   .r { display:grid; grid-template-columns:96px 1fr auto; gap:10px; align-items:center; padding:5px 8px 5px 5px; border:1px solid var(--line); border-radius:8px; background:var(--row); }
   .r img { width:96px; height:54px; object-fit:cover; border-radius:5px; background:#000; display:block; }
   .r .title { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -250,6 +259,7 @@
         <div class="layer" id="layer0"><div id="p0"></div></div>
         <div class="layer" id="layer1"><div id="p1"></div></div>
         <div class="empty" id="empty">Add songs on the right, then press Start party.</div>
+        <div class="empty" id="ownArt" style="display:none"></div>
         <div id="cdOver"></div>
         <div id="psBar"><img src="logo.svg" alt=""><div class="txt"><div id="psLabel">NOW PLAYING</div><div id="psNow"></div><div id="psNext"></div></div></div>
       </div>
@@ -301,6 +311,18 @@
         </div>
         <div class="pads" id="pads"></div>
       </div>
+      <div class="deskrow ownonly" id="fxRow">
+        <div class="knobs">
+          <div class="knob" id="kBass" tabindex="0" title="More or less bass in your own music. Drag up or down, or use the mouse wheel."></div>
+          <div class="knob" id="kTreb" tabindex="0" title="More or less treble in your own music. Drag up or down, or use the mouse wheel."></div>
+          <div class="knob" id="kFilt" tabindex="0" title="Filter sweep. Turn down to muffle the music, up to thin it out. The middle is off."></div>
+          <div class="knob" id="kEcho" tabindex="0" title="Echo on the music. Drag up or down, or use the mouse wheel."></div>
+          <div class="knob" id="kSpeed" tabindex="0" title="Speed of the music. 100% is normal. The pitch stays the same."></div>
+        </div>
+        <button id="fxReset" title="Puts bass, treble, filter, echo and speed back to normal">Reset effects</button>
+        <button id="recBtn" title="Records what you hear from this list: your music with its blends, cuts and effects, plus the sound pads and the keyboard. Click again to stop and save the recording as a file.">● Record</button>
+        <select id="recFmt" title="The kind of file the recording is saved as. MP3 plays almost everywhere. WebM is a little smaller."><option value="mp3">Save as MP3</option><option value="webm">Save as WebM</option></select>
+      </div>
       <div class="row">
         <button id="bKeys" aria-pressed="false" title="Opens a keyboard you can play over the music. Shortcut: K">&#127929; Keyboard</button>
         <span class="sub" style="margin-top:0; flex:1; min-width:220px">Tap a pad to fire a sound over the music. Hold Dip to talk over the music, hold Cut to drop it out. Open the keyboard to play notes over the music.</span>
@@ -312,17 +334,19 @@
       <div class="row" style="margin:0 0 14px">
         <label>List <select id="lSel" title="Switch to another saved list"></select></label>
         <button id="lNew" title="Start a new, empty list">New</button>
+        <button id="lNewOwn" title="Start a new list for music files from this device">New own-music list</button>
         <button id="lRen" title="Rename this list">Rename</button>
         <button id="lDup" title="Make a copy of this list under a new name">Copy</button>
         <button id="lDel" title="Delete this list">Delete</button>
       </div>
       <h2>Add songs</h2>
-      <div class="row find">
+      <div id="srcNote" hidden></div>
+      <div class="row find ytonly">
         <input type="text" id="q" placeholder="Search YouTube for a song or an artist" aria-label="Search YouTube for a song or an artist" autocomplete="off">
         <button id="bFind">Search</button>
         <button id="bKey" title="Set up search, or change or remove its key">Search setup</button>
       </div>
-      <div class="keybox" id="keyBox" hidden>
+      <div class="keybox ytonly" id="keyBox" hidden>
         <b>One-time setup for search (free, about 5 minutes)</b>
         <div>YouTube lets an app search only with a free key from Google. You make the key once with your own Google account and paste it here. It is kept in this browser only, and it is never put in a share link.<span id="keyAlt" hidden> Signed in under <b>My YouTube playlists</b>? Then search already works without a key.</span></div>
         <ol>
@@ -340,16 +364,18 @@
         <div class="sub" id="keyMsg"></div>
         <div class="sub">Google allows about 100 searches a day for free, and the count starts again at midnight Pacific time. Jalsa remembers a search for a day, so repeating one does not use up another. Treat the key like a password: do not post it or send it to anyone.</div>
       </div>
-      <div id="fnote"></div>
-      <div id="found"></div>
-      <textarea id="links" style="margin-top:8px" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
+      <div id="fnote" class="ytonly"></div>
+      <div id="found" class="ytonly"></div>
+      <textarea id="links" class="ytonly" style="margin-top:8px" placeholder="Paste YouTube links here, one per line. A playlist link (youtube.com/playlist?list=...) adds every song in it."></textarea>
       <div class="row" style="margin-top:8px">
-        <button class="primary" id="bAdd">Add to list</button>
-        <button id="bMine" hidden title="Sign in with Google and pick from your own YouTube playlists, private ones included">My YouTube playlists</button>
+        <button class="primary ytonly" id="bAdd">Add to list</button>
+        <button id="bMine" class="ytonly" hidden title="Sign in with Google and pick from your own YouTube playlists, private ones included">My YouTube playlists</button>
+        <button class="primary ownonly" id="bFiles" title="Pick music files from this device. They are kept in this browser only.">Add music files</button>
+        <input type="file" id="fFiles" accept="audio/*" multiple hidden>
         <button id="bShare" title="Copies a link that opens this same list of songs and times on any device">🔗 Copy share link</button>
         <button id="bClear">Clear whole list</button>
       </div>
-      <div class="keybox mine" id="mineBox" hidden>
+      <div class="keybox mine ytonly" id="mineBox" hidden>
         <div id="mineOut">
           <b>Your own YouTube playlists</b>
           <div>Sign in with Google and pick one of your playlists, private ones included. While you are signed in, search works without its own setup. Jalsa can only read from your YouTube account. It cannot change anything in it, and nothing about you is kept outside this browser.</div>
@@ -421,18 +447,70 @@
 <script>
 const $ = s => document.querySelector(s);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 // Saved lists: every list has a name; the one on screen saves itself as you change it.
 let lists = load('pm_lists', null), listName = load('pm_cur', 'My party');
 if (!lists || typeof lists !== 'object' || !Object.keys(lists).length) lists = { [listName]: load('pm_tracks', []) };   // first run: the old single list becomes "My party"
 if (!Array.isArray(lists[listName])) listName = Object.keys(lists)[0];
 let tracks = lists[listName];
+// ---------- music sources ----------
+// Every list plays from one music source, and a song is kept as its id at that source ("vid") together with its times.
+// Whatever differs from one source to the next is gathered in SOURCES, so that another source (a person's own music files,
+// another streaming service) is added by giving it an entry here and players of its own, not by changing how lists are kept or shared.
+// A list plays from YouTube unless listInfo says otherwise, so the lists saved before sources existed stay exactly as they are.
+const DEF_SRC = 'yt', SRC_ID = /^[a-z][a-z0-9]{1,7}$/;
+const SOURCES = {
+  yt: {
+    name: 'YouTube', plays: true,
+    okId: id => /^[\w-]{11}$/.test(id),                 // what a song's id looks like at this source
+    label: id => 'youtube.com/watch?v=' + id,           // shown in place of a title that is not known yet
+    parse(line) {                                       // a pasted line: one song ({ vid }), a playlist ({ list }), or neither (null)
+      if (/^[\w-]{11}$/.test(line)) return { vid: line };
+      let u; try { u = new URL(line.startsWith('http') ? line : 'https://' + line); } catch { return null; }
+      const v = u.searchParams.get('v'), list = u.searchParams.get('list');
+      if (v) return { vid: v };
+      if (u.hostname.includes('youtu.be')) return { vid: u.pathname.slice(1, 12) };
+      const m = u.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/); if (m) return { vid: m[2] };
+      if (list) return { list };
+      return null;
+    },
+    title(t) {                                          // looks up the title of a song that has none yet
+      fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t.vid))
+        .then(r => r.json()).then(j => { if (j.title && !t.title) { t.title = j.title; save(); renderList(); } }).catch(() => {});
+    },
+  },
+  own: {                                                // music files picked from this device. "local": the music never leaves the device, so such a list is not put into a link
+    name: 'Own music', plays: true, local: true,
+    note: 'This list plays music files from this device. The files are kept in this browser only, so the list cannot be shared by link.',
+    okId: id => /^[\w-]{1,64}$/.test(id),
+    label: () => 'Music file',
+    parse: () => null,
+  },
+};
+let listInfo = load('pm_info', {});      // what is kept about a list besides its songs: { list name: { src: its music source } }. A YouTube list needs no entry.
+if (!listInfo || typeof listInfo !== 'object' || Array.isArray(listInfo)) listInfo = {};
+const pruneInfo = () => Object.keys(listInfo).forEach(n => { if (!has(lists, n)) delete listInfo[n]; });      // a list that is gone takes what was kept about it along
+pruneInfo();
+const srcOf = n => { const x = has(listInfo, n) ? listInfo[n] : null, s = x && typeof x === 'object' ? x.src : null; return typeof s === 'string' && SRC_ID.test(s) ? s : DEF_SRC; };      // the music source of the list with this name
+const setSrc = (n, s) => { if (n === '__proto__') return; if (!s || s === DEF_SRC) delete listInfo[n]; else listInfo[n] = { src: s }; };
+const curSrc = () => srcOf(listName);                                       // the music source of the list on screen
+const srcNow = () => has(SOURCES, curSrc()) ? SOURCES[curSrc()] : null;     // its entry in SOURCES; null when this version of Jalsa does not know that source
+const srcName = s => has(SOURCES, s) ? SOURCES[s].name : 'a music source this version of Jalsa does not know';
+const nameOf = t => t.title || (srcNow() ? srcNow().label(t.vid) : t.vid);  // a song's title, or where the song is while its title is not known yet
+// The tools under "Add songs" are YouTube's own. They are put away while a list from another source is on screen, and this keeps a YouTube song from landing in such a list.
+const notYt = () => { if (curSrc() === DEF_SRC) return false; msg('The list "' + listName + '" plays from ' + srcName(curSrc()) + ', so YouTube songs cannot go into it. Pick a YouTube list in the List box, or click New.'); return true; };
 let orphan = null;     // a song still playing after it left the list on screen (list switched, song removed)
 let cfg = Object.assign({ len: 90, fade: 3, loop: true, shuffle: false, vol: 100, fx: 80, theme: 'midnight', allOn: false, allStart: 15, allEnd: 75, kb: 'piano', kbOct: {} }, load('pm_cfg', {}));
 let duck = 1;                                  // 1 = normal, lower while Dip or Cut is held
 const outVol = () => cfg.vol * duck;           // the music volume actually sent to the players
-const save = () => { lists[listName] = tracks; localStorage.setItem('pm_lists', JSON.stringify(lists)); localStorage.setItem('pm_cur', JSON.stringify(listName)); localStorage.setItem('pm_cfg', JSON.stringify(cfg)); };
+const save = () => {
+  lists[listName] = tracks;
+  pruneInfo();
+  localStorage.setItem('pm_lists', JSON.stringify(lists)); localStorage.setItem('pm_cur', JSON.stringify(listName)); localStorage.setItem('pm_cfg', JSON.stringify(cfg));
+  if (Object.keys(listInfo).length) localStorage.setItem('pm_info', JSON.stringify(listInfo)); else localStorage.removeItem('pm_info');
+};
 
-let players = [], readyCount = 0, active = 0, cur = -1, trans = null, fails = 0;
+let ytPlayers = [], players = ytPlayers, readyCount = 0, active = 0, cur = -1, trans = null, fails = 0;
 let queue = [], shuf = [], seen = new Set(), hist = [], seqTrack = null, cd = null;
 let foundDraws = [];     // redraws the Add buttons of the search results when the list changes
 let flt = [], fltOf = null;     // flt = the words typed in "Search the added songs"; fltOf = the list they were typed for
@@ -446,18 +524,13 @@ function parseTime(v) {
   const p = v.split(':').map(Number); if (p.some(isNaN)) return null;
   return p.reduce((a, b) => a * 60 + b, 0);
 }
-function parseLink(line) {
+function parseLink(line) {      // a pasted line: a song or a playlist at the music source of the list on screen, or a Jalsa share link
   line = line.trim(); if (!line) return null;
-  if (/^[\w-]{11}$/.test(line)) return { vid: line };
+  const s = srcNow(), r = s ? s.parse(line) : null; if (r) return r;
   let u; try { u = new URL(line.startsWith('http') ? line : 'https://' + line); } catch { return null; }
-  const v = u.searchParams.get('v'), list = u.searchParams.get('list');
-  const sh = !v && !list && /^#s=(.+)$/.exec(u.hash);       // a Jalsa share link: its songs come in with their own times
-  if (sh) { const l = decodeList(sh[1]); return l.length ? { share: l } : null; }
-  if (v) return { vid: v };
-  if (u.hostname.includes('youtu.be')) return { vid: u.pathname.slice(1, 12) };
-  const m = u.pathname.match(/\/(shorts|embed|live)\/([\w-]{11})/); if (m) return { vid: m[2] };
-  if (list) return { list };
-  return null;
+  const sh = /^#s=(.+)$/.exec(u.hash);       // a Jalsa share link: its songs come in with their own times
+  if (!sh) return null;
+  const d = decodeList(sh[1]); return d.songs.length ? { share: d.songs, src: d.src } : null;
 }
 const msg = t => $('#msg').textContent = t;
 
@@ -468,10 +541,7 @@ function makeTrack(vid, title, dur) {
   return t;
 }
 function addVideo(vid, title, dur) { const t = makeTrack(vid, title, dur); tracks.push(t); if (!t.title) fetchTitle(t); }
-function fetchTitle(t) {
-  fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + t.vid))
-    .then(r => r.json()).then(j => { if (j.title && !t.title) { t.title = j.title; save(); renderList(); } }).catch(() => {});
-}
+function fetchTitle(t) { const s = srcNow(); if (s && s.title) s.title(t); }      // asks the music source of the list on screen for a title the song does not have yet
 
 // ---------- the start and stop a song really plays with ----------
 // Normally these are the song's own times. When "Play every song from ... to ..." is checked, the times typed there are used in their place
@@ -496,34 +566,41 @@ const SHAPES = {
   c: { name: 'Cut',     tip: 'Straight cut, no blend', f: k => [1, 0] },
 };
 // the link carries the times as they play now, so with the every-song setting on it carries those times
-const encodeList = () => tracks.map(t => { const sp = span(t); return t.vid + '.' + Math.round(sp.a) + '.' + (sp.b == null ? '' : Math.round(sp.b)) + (t.fade != null || t.shape ? '.' + (t.fade ?? '') : '') + (t.shape ? '.' + t.shape : ''); }).join('~');
+// A YouTube list's link is written as it always was, so the links people already have keep working. A list from another source starts with that source's short name and a colon.
+const encodeList = () => (curSrc() === DEF_SRC ? '' : curSrc() + ':') + tracks.map(t => { const sp = span(t); return t.vid + '.' + Math.round(sp.a) + '.' + (sp.b == null ? '' : Math.round(sp.b)) + (t.fade != null || t.shape ? '.' + (t.fade ?? '') : '') + (t.shape ? '.' + t.shape : ''); }).join('~');
 $('#bShare').onclick = async () => {
   if (!tracks.length) { msg('Add some songs first.'); return; }
+  if (srcNow() && srcNow().local) { msg('This list plays music files kept on this device, so it cannot be shared by link.'); return; }
   const url = location.origin + location.pathname + '#s=' + encodeList();
   try { await navigator.clipboard.writeText(url); msg('Share link copied (' + tracks.length + ' songs). Paste it into a message, or open it on another device.' + (tracks.some(t => span(t).all) ? ' It carries the times as they play now, with the every-song setting applied.' : '')); }
   catch { prompt('Copy this link:', url); }
 };
 // a share link's text, back into songs
-const decodeList = s => {
+const decodeList = s => {        // gives { src: the music source, songs }; "unknown" is set when this version of Jalsa does not know that source
   s = String(s || ''); try { s = decodeURIComponent(s); } catch {}
-  return s.split('~').map(x => { const [vid, a, b, f, sh] = x.split('.'); return /^[\w-]{11}$/.test(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f), shape: SHAPES[sh] && sh !== 's' ? sh : null } : null; }).filter(Boolean);
+  const m = /^([a-z][a-z0-9]{1,7}):([\s\S]*)$/.exec(s), src = m ? m[1] : DEF_SRC;
+  if (!has(SOURCES, src) || SOURCES[src].local) return { src, songs: [], unknown: true, local: has(SOURCES, src) };
+  const songs = (m ? m[2] : s).split('~').map(x => { const [vid, a, b, f, sh] = x.split('.'); return SOURCES[src].okId(vid) ? { vid, title: '', start: Number(a) || 0, end: b === '' || b == null || isNaN(Number(b)) ? null : Number(b), fade: f == null || f === '' || isNaN(Number(f)) ? null : Number(f), shape: has(SHAPES, sh) && sh !== 's' ? sh : null } : null; }).filter(Boolean);
+  return { src, songs };
 };
 function readSharedList() {
   const m = location.hash.match(/^#s=(.+)$/); if (!m) return;
-  const list = decodeList(m[1]);
+  const d = decodeList(m[1]), list = d.songs;
   history.replaceState(null, '', location.pathname + location.search);
+  if (d.unknown) { setTimeout(() => msg(d.local ? 'That share link is for music files kept on another device, so nothing was added.' : 'That share link is for a music source this version of Jalsa does not know, so nothing was added.'), 0); return; }
   if (!list.length || m[1] === encodeList()) return;
-  if (tracks.length) { const k = uniqName('Shared list'); lists[k] = list; switchList(k); } else { tracks = list; save(); }
+  if (tracks.length || d.src !== curSrc()) { const k = uniqName('Shared list'); lists[k] = list; setSrc(k, d.src); switchList(k); } else { tracks = list; save(); }      // a list from another music source always opens as a list of its own
   tracks.forEach(fetchTitle);
   setTimeout(() => msg('Loaded ' + list.length + (list.length === 1 ? ' song' : ' songs') + ' from the share link into the list "' + listName + '".'), 0);
 }
 function importPlaylist(list) {
   msg('Reading the playlist…');
-  const p = players[2]; if (!p || !p.cuePlaylist) { msg('Player still loading. Try again in a moment.'); return; }
+  const p = ytPlayers[2]; if (!p || !p.cuePlaylist) { msg('Player still loading. Try again in a moment.'); return; }
   p.cuePlaylist({ listType: 'playlist', list });
   let tries = 0;
   const iv = setInterval(() => {
     const ids = p.getPlaylist && p.getPlaylist();
+    if (curSrc() !== DEF_SRC) { clearInterval(iv); notYt(); return; }      // another list came on screen while the playlist was being read
     if (ids && ids.length) {
       clearInterval(iv); ids.forEach(id => addVideo(id)); save(); renderList();
       msg('Added ' + ids.length + ' songs from the playlist.');
@@ -534,18 +611,20 @@ function importPlaylist(list) {
   }, 500);
 }
 $('#bAdd').onclick = () => {
-  let n = 0, badLines = 0, shared = 0;
+  if (notYt()) return;
+  let n = 0, badLines = 0, shared = 0, other = 0;
   $('#links').value.split(/\s+/).forEach(line => {
     if (!line.trim()) return;
     const r = parseLink(line);
     if (!r) badLines++;
+    else if (r.share && r.src !== curSrc()) other++;      // a Jalsa list from another music source: its songs cannot play from this one
     else if (r.share) { r.share.forEach(t => { tracks.push(t); fetchTitle(t); }); n += r.share.length; shared += r.share.length; }      // a Jalsa share link pasted here
     else if (r.vid) { addVideo(r.vid); n++; } else importPlaylist(r.list);
   });
   $('#links').value = ''; save(); renderList();
-  if (n || badLines) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (!shared ? '' : shared === n ? ' from the Jalsa share link, with ' + (n === 1 ? 'its' : 'their') + ' times' : ', ' + shared + ' of them from a Jalsa share link with their times') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.'));
+  if (n || badLines || other) msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + (!shared ? '' : shared === n ? ' from the Jalsa share link, with ' + (n === 1 ? 'its' : 'their') + ' times' : ', ' + shared + ' of them from a Jalsa share link with their times') + (badLines ? '. ' + badLines + ' line(s) were not YouTube links.' : '.') + (other ? ' ' + other + (other === 1 ? ' share link is' : ' share links are') + ' for a list from another music source. Open ' + (other === 1 ? 'it' : 'each one') + ' in the address bar to load it as a list of its own.' : ''));
 };
-$('#bClear').onclick = () => { if (confirm('Remove every song from the list "' + listName + '"?')) { if (tracks[cur]) orphan = tracks[cur]; tracks = []; cur = -1; queue = []; hist = []; cancelCd(); save(); renderList(); } };
+$('#bClear').onclick = () => { if (confirm('Remove every song from the list "' + listName + '"?')) { if (tracks[cur]) orphan = tracks[cur]; tracks = []; cur = -1; queue = []; hist = []; cancelCd(); save(); renderList(); ownSweep(); } };
 
 // ---------- saved lists ----------
 const uniqName = n => { n = (n || '').trim().slice(0, 40) || 'List'; let k = n, i = 2; while (k in lists) k = n + ' ' + i++; return k; };
@@ -557,29 +636,44 @@ function switchList(name) {
 }
 function renderLists() {
   const sel = $('#lSel'); sel.innerHTML = '';
-  Object.keys(lists).forEach(n => sel.add(new Option(n + '  (' + lists[n].length + ')', n)));
+  Object.keys(lists).forEach(n => sel.add(new Option(n + '  (' + lists[n].length + ')' + (srcOf(n) === DEF_SRC ? '' : '  · ' + (has(SOURCES, srcOf(n)) ? SOURCES[srcOf(n)].name : 'other source')), n)));
   sel.value = listName;
 }
-$('#lSel').onchange = e => { switchList(e.target.value); msg('Switched to "' + listName + '".' + (orphan ? ' It starts when the current song finishes, or press Next.' : '')); };
-$('#lNew').onclick = () => { const n = prompt('Name for the new list:', ''); if (n === null) return; const k = uniqName(n || 'New list'); lists[k] = []; switchList(k); msg('New list "' + k + '" is ready. Paste song links above.'); };
+$('#lSel').onchange = e => { switchList(e.target.value); msg('Switched to "' + listName + '".' + (!orphan ? '' : cantPlay(true) ? ' The song now playing runs to the end of its clip.' : ' It starts when the current song finishes, or press Next.')); };
+$('#lNew').onclick = () => { const n = prompt('Name for the new list:', ''); if (n === null) return; const k = uniqName(n || 'New list'); lists[k] = []; setSrc(k, DEF_SRC); switchList(k); msg('New list "' + k + '" is ready. Paste song links above.'); };
 $('#lRen').onclick = () => {
   const n = prompt('New name for this list:', listName); if (!n || n.trim() === listName) return;
-  const k = uniqName(n), old = listName;
-  lists = Object.fromEntries(Object.entries(lists).map(([a, b]) => [a === old ? k : a, b])); listName = k; save(); renderList();
+  const k = uniqName(n), old = listName, s = curSrc();
+  lists = Object.fromEntries(Object.entries(lists).map(([a, b]) => [a === old ? k : a, b])); listName = k; setSrc(k, s); save(); renderList();
 };
-$('#lDup').onclick = () => { const n = prompt('Name for the copy:', listName + ' copy'); if (n === null) return; const k = uniqName(n || listName + ' copy'); lists[k] = JSON.parse(JSON.stringify(tracks)); switchList(k); msg('Copied to "' + k + '".'); };
+$('#lDup').onclick = () => { const n = prompt('Name for the copy:', listName + ' copy'); if (n === null) return; const k = uniqName(n || listName + ' copy'); lists[k] = JSON.parse(JSON.stringify(tracks)); setSrc(k, curSrc()); switchList(k); msg('Copied to "' + k + '".'); };
 $('#lDel').onclick = () => {
   if (!confirm('Delete the list "' + listName + '" and its ' + tracks.length + ' songs? This cannot be undone.')) return;
   const gone = listName, rest = Object.keys(lists).filter(n => n !== gone);
   if (!rest.length) { lists['My party'] = gone === 'My party' ? [] : (lists['My party'] || []); rest.push('My party'); }
-  if (gone !== rest[0]) { switchList(rest[0]); delete lists[gone]; } else { if (tracks[cur]) orphan = tracks[cur]; tracks = lists[gone] = []; cur = -1; }
-  save(); renderList(); msg('Deleted "' + gone + '".');
+  if (gone !== rest[0]) { switchList(rest[0]); delete lists[gone]; } else { if (tracks[cur]) orphan = tracks[cur]; tracks = lists[gone] = []; cur = -1; setSrc(gone, DEF_SRC); }      // the last list left is emptied where it stands, and is a YouTube list again
+  save(); renderList(); ownSweep(); msg('Deleted "' + gone + '".');
 };
 
+function drawSource() {          // shows the tools that fit the list on screen: the ones under "Add songs" are YouTube's
+  const src = curSrc(), n = $('#srcNote');
+  document.body.dataset.src = src; n.hidden = src === DEF_SRC;
+  n.textContent = src === DEF_SRC ? '' : has(SOURCES, src) ? SOURCES[src].note || 'This list plays from ' + SOURCES[src].name + '.' : 'This list plays from a music source this version of Jalsa does not know. Its songs are kept as they are, but they cannot be played or added to here.';
+}
+function pickPlayers() {        // the list on screen plays from its own pair of players. When a list from another source comes on screen, the music stops and its players take over.
+  const want = curSrc() === 'own' ? ownPlayers : ytPlayers;
+  if (players === want) return;
+  if (trans) settle(); cancelPreview(); cancelCd();
+  players.forEach(p => { try { if (p && p.stopVideo) p.stopVideo(); } catch {} });
+  if (rec) recStop();            // a recording holds own music only: it is closed and saved when another kind of list comes on screen
+  orphan = null; cur = -1; active = 0; players = want;
+}
 function renderList() {
+  pickPlayers();
   const el = $('#list'); el.innerHTML = '';
-  renderLists();
+  renderLists(); drawSource();
   $('#empty').style.display = (cur >= 0 || orphan) ? 'none' : 'flex';
+  { const o = $('#ownArt'), t = curSrc() === 'own' && tracks[cur]; o.style.display = t ? 'flex' : 'none'; o.textContent = t ? '♪ ' + (t.title || 'Music file') : ''; }      // a music file has no video: show its name
   tracks.forEach((t, i) => {
     const d = document.createElement('div');
     d.className = 't' + (i === cur ? ' cur' : '') + (t.bad ? ' bad' : '');
@@ -595,6 +689,11 @@ function renderList() {
           <select class="sh" title="How this song comes in over the song before it">${Object.entries(SHAPES).map(([k, v]) => `<option value="${k}"${(t.shape || 's') === k ? ' selected' : ''} title="${v.tip}">${v.name}</option>`).join('')}</select>
           <span class="allt" hidden></span><button class="small own" hidden></button>
         </div>
+        <div class="clip cutline ownonly">Cut out from <input type="text" class="c0" value="${t.cut && t.cut[0] != null ? fmt(t.cut[0]) : ''}" title="Where the part to leave out begins, for example 1:10"> to <input type="text" class="c1" value="${t.cut && t.cut[1] != null ? fmt(t.cut[1]) : ''}" title="Where the song picks up again, for example 1:40">
+          <button class="small cm0" title="Use the current spot in the song as the start of the cut">Cut from = now</button>
+          <button class="small cm1" title="Use the current spot in the song as the end of the cut">Cut to = now</button>
+          <button class="small cx" title="Take the cut off this song">Clear cut</button>
+        </div>
       </div>
       <div class="acts">
         <button class="small pl" title="Play this song now">▶</button>
@@ -603,7 +702,7 @@ function renderList() {
         <button class="small dn" title="Move down">▼</button>
         <button class="small rm" title="Remove">✕</button>
       </div>`;
-    d.querySelector('.title').textContent = (t.bad ? '⚠ Cannot be played here: ' : '') + (t.title || 'youtube.com/watch?v=' + t.vid);
+    d.querySelector('.title').textContent = (t.bad ? '⚠ Cannot be played here: ' : '') + nameOf(t);
     d.querySelector('.s').onchange = e => { t.start = parseTime(e.target.value) || 0; e.target.value = fmt(t.start); save(); };
     d.querySelector('.e').onchange = e => { t.end = parseTime(e.target.value); e.target.value = fmt(t.end); save(); };
     d.querySelector('.f').onchange = e => { const v = e.target.value.trim(), n = Math.round(Number(v)); t.fade = v === '' || isNaN(n) ? null : Math.min(15, Math.max(0, n)); e.target.value = t.fade ?? ''; save(); };
@@ -619,6 +718,15 @@ function renderList() {
       save(); renderList();
     });
     d.querySelector('.pv').onclick = () => previewBlend(i);
+    // own music: one part of the song can be left out. The song jumps from where the cut begins to where it ends.
+    const putCut = (k, v) => { const c = t.cut ? t.cut.slice() : [null, null]; c[k] = v; if (c[0] == null && c[1] == null) delete t.cut; else t.cut = c; save(); renderList(); if (t.cut && c[0] != null && c[1] != null && c[1] <= c[0]) msg('The cut has to end after it begins, so it is not used yet.'); };
+    d.querySelector('.c0').onchange = e => putCut(0, parseTime(e.target.value));
+    d.querySelector('.c1').onchange = e => putCut(1, parseTime(e.target.value));
+    d.querySelector('.cm0').onclick = () => putCut(0, Math.floor(players[active].getCurrentTime()));
+    d.querySelector('.cm1').onclick = () => putCut(1, Math.floor(players[active].getCurrentTime()));
+    d.querySelector('.cm0').disabled = d.querySelector('.cm1').disabled = i !== cur;
+    d.querySelector('.cx').onclick = () => { delete t.cut; save(); renderList(); };
+    d.querySelector('.cx').disabled = !t.cut;
     d.querySelector('.sh').onchange = e => { t.shape = e.target.value === 's' ? null : e.target.value; save(); };
     const isCur = i === cur;
     // the every-song setting: the side it takes over is switched off on the song, and one song can be left out of it
@@ -671,7 +779,7 @@ function renderList() {
 
 // ---------- search the added songs: hides the songs that do not match; the list itself is not changed ----------
 const fold = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();     // plain small letters: accents dropped, fancy title lettering read as ordinary letters
-const fltHit = t => { const s = fold(t.title || 'youtube.com/watch?v=' + t.vid); return flt.every(w => s.includes(w)); };
+const fltHit = t => { const s = fold(nameOf(t)); return flt.every(w => s.includes(w)); };
 function applyFilter() {
   const box = $('#flt');
   if (fltOf !== tracks) { fltOf = tracks; flt = []; box.value = ''; }      // another list came on screen: start with every song showing
@@ -719,6 +827,7 @@ function upcoming(n) {
   return out;
 }
 function advance(fade) {
+  if (cantPlay(true)) return false;             // the list on screen has no players here: a song still playing runs to the end of its clip and stops
   if (preview && preview.stage === 1) {         // in a preview the next song is always the one below, whatever shuffle or requests say
     const pi = tracks.indexOf(preview.next);
     if (pi >= 0) { preview.stage = 2; go(pi, fade, { preview: true }); return true; }
@@ -750,7 +859,7 @@ function endPreview() {
   msg('Preview finished. Press Start party, or ▶ on a song, to carry on.');
 }
 function previewBlend(i) {
-  const t = tracks[i]; if (!t) return;
+  const t = tracks[i]; if (!t || cantPlay()) return;
   const sp = span(t);
   if (sp.b == null) { msg('To preview the blend, give this song a stop time first.'); return; }
   const nx = tracks[(i + 1) % tracks.length];
@@ -775,10 +884,84 @@ function move(i, dir) {
 }
 
 // ---------- playback ----------
+// The two players are YouTube's, so only a YouTube list can play. A list from another source will bring players of its own that answer the same calls
+// (loadVideoById, playVideo, pauseVideo, stopVideo, seekTo, setVolume, getCurrentTime, getDuration, getPlayerState) and report through onState and onError.
+const cantPlay = quiet => { if (srcNow() && srcNow().plays) return false; if (!quiet) msg('The list "' + listName + '" plays from ' + srcName(curSrc()) + ', so it cannot be played here.'); return true; };
+const isReady = () => curSrc() === 'own' || readyCount >= 2;      // music files need nothing from YouTube
+
+// ---------- own music: files from this device ----------
+// The files are kept in this browser's own storage (IndexedDB), under the id each song carries in its list. They never leave the device.
+const ownDb = () => new Promise((ok, no) => { const r = indexedDB.open('jalsa', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const ownDo = (mode, fn) => ownDb().then(db => new Promise((ok, no) => { const tx = db.transaction('files', mode), rq = fn(tx.objectStore('files')); tx.oncomplete = () => { db.close(); ok(rq && rq.result); }; tx.onerror = tx.onabort = () => { db.close(); no(tx.error); }; }));
+const ownUrls = new Map();
+async function ownUrl(id) { if (!ownUrls.has(id)) { const b = await ownDo('readonly', s => s.get(id)); if (!b) throw new Error('missing'); ownUrls.set(id, URL.createObjectURL(b)); } return ownUrls.get(id); }
+let ownSeen = Object.keys(lists).some(n => srcOf(n) === 'own');
+function ownSweep() {            // takes out the files that no list uses any more
+  if (!ownSeen) return;
+  ownDo('readonly', s => s.getAllKeys()).then(keys => {
+    const used = new Set(); Object.keys(lists).forEach(n => { if (srcOf(n) === 'own') lists[n].forEach(t => used.add(t.vid)); });
+    const gone = keys.filter(k => !used.has(k)); if (gone.length) return ownDo('readwrite', s => { gone.forEach(k => s.delete(k)); });
+  }).catch(() => {});
+}
+class OwnPlayer {                // plays one music file, and answers the same calls as a YouTube player
+  constructor() {
+    const a = this.a = new Audio(); a.preload = 'auto'; this.state = -1; this.job = 0; this.quiet = false;
+    a.addEventListener('playing', () => this.set(1));
+    a.addEventListener('pause', () => { if (!a.ended && !this.quiet) this.set(2); });
+    a.addEventListener('ended', () => this.set(0));
+    a.addEventListener('error', () => { if (a.getAttribute('src') && !this.quiet) onError({ target: this }); });
+  }
+  set(s) { this.state = s; onState({ target: this, data: s }); }
+  loadVideoById(o) {
+    const job = ++this.job, a = this.a, fail = () => { if (job === this.job) onError({ target: this }); };
+    try { musicFx(); } catch {}
+    ownUrl(o.videoId).then(u => {
+      if (job !== this.job) return;
+      this.quiet = false; a.src = u;
+      a.addEventListener('loadedmetadata', () => { if (job !== this.job) return; try { a.currentTime = o.startSeconds || 0; } catch {} a.play().catch(e => { if (!e || e.name !== 'AbortError') fail(); }); }, { once: true });
+    }).catch(fail);
+  }
+  playVideo() { this.quiet = false; try { musicFx(); } catch {} this.a.play().catch(() => {}); }
+  pauseVideo() { this.a.pause(); }
+  stopVideo() { this.job++; this.quiet = true; this.a.pause(); this.state = 5; }
+  seekTo(t) { try { this.a.currentTime = t; } catch {} }
+  setVolume(v) { this.a.volume = Math.min(1, Math.max(0, v / 100)); }
+  getCurrentTime() { return this.a.currentTime || 0; }
+  getDuration() { return isFinite(this.a.duration) ? this.a.duration : 0; }
+  getPlayerState() { return this.state; }
+  getVideoData() { return { title: '' }; }
+}
+const ownPlayers = [new OwnPlayer(), new OwnPlayer()];
+const cutOf = t => t && Array.isArray(t.cut) && typeof t.cut[0] === 'number' && typeof t.cut[1] === 'number' && t.cut[1] > t.cut[0] ? t.cut : null;      // the part of a song to leave out, when both ends are set
+setInterval(() => {              // own music: jump over the part that was cut out
+  if (players !== ownPlayers || cur < 0) return;
+  const c = cutOf(tracks[cur]), p = players[active]; if (!c || p.getPlayerState() !== 1) return;
+  const now = p.getCurrentTime(); if (now >= c[0] && now < c[1] - 0.05) p.seekTo(c[1]);
+}, 40);
+const ownLen = f => new Promise(ok => { const a = new Audio(), u = URL.createObjectURL(f), done = d => { URL.revokeObjectURL(u); ok(d); }; a.preload = 'metadata'; a.onloadedmetadata = () => done(isFinite(a.duration) ? Math.floor(a.duration) : 0); a.onerror = () => done(-1); a.src = u; });      // how long a file plays; -1 when this browser cannot play it
+async function addFiles(files) {
+  if (curSrc() !== 'own') return;
+  const name = listName; let n = 0, bad = 0, full = false;
+  msg('Adding your music…');
+  for (const f of files) {
+    const d = await ownLen(f); if (d < 0) { bad++; continue; }
+    const id = 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    try { await ownDo('readwrite', s => s.put(f, id)); } catch { full = true; break; }
+    if (listName !== name) break;                 // another list came on screen in the meantime
+    tracks.push(makeTrack(id, f.name.replace(/\.[^.]+$/, '').slice(0, 300), d)); n++;
+  }
+  save(); renderList();
+  msg('Added ' + n + ' song' + (n === 1 ? '' : 's') + ' from this device.' + (bad ? ' ' + bad + (bad === 1 ? ' file is' : ' files are') + ' not music this browser can play.' : '') + (full ? ' The browser would not keep more files: its space for Jalsa is full.' : ''));
+}
+$('#bFiles').onclick = () => $('#fFiles').click();
+$('#fFiles').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); };
+$('#lNewOwn').onclick = () => { const n = prompt('Name for the new own-music list:', ''); if (n === null) return; const k = uniqName(n || 'My music'); lists[k] = []; setSrc(k, 'own'); ownSeen = true; switchList(k); msg('New list "' + k + '" is ready. Click Add music files.'); };
+ownSweep();
 function showLayer(n) { $('#layer0').classList.toggle('on', n === 0); $('#layer1').classList.toggle('on', n === 1); }
 
 function go(i, fade, o = {}) {
-  if (!tracks.length || readyCount < 2) return;
+  if (!tracks.length || !isReady()) return;
+  if (cantPlay()) return;
   if (i >= tracks.length) { if (cfg.loop) i = 0; else return; }
   if (i < 0) i = tracks.length - 1;
   if (trans) settle();
@@ -858,7 +1041,7 @@ function onError(e) {
   else if (!trans && e.target === players[active]) advance(false);
 }
 setInterval(() => {            // watches the clock and starts the next song at the right moment
-  if ((cur < 0 && !orphan) || readyCount < 2) return;
+  if ((cur < 0 && !orphan) || !isReady()) return;
   const p = players[active], t = tracks[cur] || orphan; if (!p.getCurrentTime) return;
   const now = p.getCurrentTime() || 0, full = p.getDuration() || 0;
   const sp = span(t), start = sp.a;
@@ -875,8 +1058,8 @@ setInterval(() => {            // watches the clock and starts the next song at 
 }, 200);
 
 // ---------- controls ----------
-$('#bStart').onclick = () => { fails = 0; if (cur >= 0) go(cur, false); else advance(false); keepAwake(); };
-$('#bNext').onclick = () => advance(true);
+$('#bStart').onclick = () => { if (cantPlay()) return; fails = 0; if (cur >= 0) go(cur, false); else advance(false); keepAwake(); };
+$('#bNext').onclick = () => { if (!cantPlay()) advance(true); };
 $('#bPrev').onclick = () => {
   let t = null; while (hist.length) { const h = hist.pop(); if (tracks.includes(h)) { t = h; break; } }
   if (t) go(tracks.indexOf(t), true, { back: true }); else if (!cfg.shuffle) go(cur - 1, true, { back: true });
@@ -944,6 +1127,7 @@ $('#cdCancel').onclick = cancelCd;
 $('#cdSet').onclick = () => {
   const t = tracks[$('#cdSong').value], v = $('#cdTime').value;
   if (!t || !v) { msg('Pick a time and a song for the countdown.'); return; }
+  if (cantPlay()) return;
   const [h, m] = v.split(':').map(Number), at = new Date(); at.setHours(h, m, 0, 0);
   if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
   cancelCd(); cd = { at: at.getTime(), track: t, prepped: false, ready: false, label: at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) };
@@ -973,7 +1157,7 @@ setInterval(() => {
   const rem = cd.at - Date.now();
   if (rem <= 0) { fireCd(); return; }
   if (rem <= 30000 && !cd.fire) cd.fire = setTimeout(fireCd, Math.max(0, rem - 200));   // the song takes about 0.2 seconds to start sounding
-  if (rem <= 15000 && !cd.prepped && !trans && readyCount >= 2) prepCd();
+  if (rem <= 15000 && !cd.prepped && !trans && isReady()) prepCd();
   const s = Math.ceil(rem / 1000), o = $('#cdOver');
   const left = s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : fmt(s);
   $('#cdInfo').textContent = '"' + (cd.track.title || cd.track.vid).slice(0, 30) + '" starts at ' + cd.label + ', in ' + left;
@@ -1043,12 +1227,115 @@ function holdButton(id, level) {
 }
 holdButton('hDip', 0.2); holdButton('hCut', 0);
 
+// ---------- DJ desk: effects on your own music ----------
+// Music files play through the browser's own sound tools, so their sound can be shaped as it plays. Nothing is changed in the files.
+const FX0 = { bass: 0, treble: 0, filter: 0, echo: 0, speed: 100 }, mfx = Object.assign({}, FX0);
+let mNodes = null;
+function musicFx() {             // sends the two own-music players through the effects; the wiring is made once, the first time music plays
+  const ac = audio();
+  if (!mNodes) {
+    const inp = ac.createGain(), bass = ac.createBiquadFilter(), treb = ac.createBiquadFilter(), filt = ac.createBiquadFilter(), del = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
+    bass.type = 'lowshelf'; bass.frequency.value = 200; treb.type = 'highshelf'; treb.frequency.value = 3500; del.delayTime.value = 0.33;
+    ownPlayers.forEach(p => ac.createMediaElementSource(p.a).connect(inp));
+    inp.connect(bass); bass.connect(treb); treb.connect(filt); filt.connect(ac.destination);
+    filt.connect(del); del.connect(fb); fb.connect(del); del.connect(wet); wet.connect(ac.destination);
+    mNodes = { bass, treb, filt, fb, wet };
+  }
+  applyFx();
+}
+function applyFx() {
+  ownPlayers.forEach(p => { p.a.defaultPlaybackRate = p.a.playbackRate = mfx.speed / 100; });
+  if (!mNodes) return;
+  const n = mNodes, f = mfx.filter, top = Math.min(20000, AC.sampleRate / 2 - 100);
+  n.bass.gain.value = mfx.bass; n.treb.gain.value = mfx.treble; n.filt.Q.value = 0.9;
+  if (f < 0) { n.filt.type = 'lowpass'; n.filt.frequency.value = top * Math.pow(150 / top, -f / 100); }        // turned down: muffled, down to 150 Hz
+  else { n.filt.type = 'highpass'; n.filt.frequency.value = f ? 20 * Math.pow(250, f / 100) : 10; }             // turned up: thinned out, up to 5,000 Hz; the middle lets everything through
+  n.fb.gain.value = 0.5 * mfx.echo / 100; n.wet.gain.value = 0.7 * mfx.echo / 100;
+}
+// ---------- recording your own music ----------
+// The recording is made inside the browser from the same sound that goes to the speakers: the own-music players after their effects, and the pads and keyboard.
+// It is only offered on an own-music list. Nothing from YouTube can reach it.
+let rec = null;
+const recClock = () => fmt(Math.floor((Date.now() - rec.t0) / 1000));
+function drawRec() { const b = $('#recBtn'); b.classList.toggle('on', !!rec); b.textContent = rec ? '■ Stop and save  ' + recClock() : '● Record'; $('#recFmt').disabled = !!rec; }
+function recSave(blob, name) {   // hands the finished recording to the browser as a download
+  const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+// An MP3 is made while the recording runs: a small listener hands the sound on in pieces, and the encoder (lame.min.js, fetched only when somebody records an MP3) packs each piece.
+let recBusy = false, lameP = null, tapP = null;
+const loadLame = () => lameP || (lameP = new Promise((ok, no) => {
+  if (window.lamejs) { ok(); return; }
+  const s = document.createElement('script'); s.src = 'lame.min.js';
+  s.onload = () => window.lamejs ? ok() : no(new Error('lame')); s.onerror = () => { s.remove(); no(new Error('lame')); };
+  document.head.appendChild(s);
+}).catch(e => { lameP = null; throw e; }));
+const TAP = 'class JalsaTap extends AudioWorkletProcessor {' +
+  ' constructor() { super(); this.l = new Float32Array(4096); this.r = new Float32Array(4096); this.n = 0; }' +
+  ' process(inputs) { const i = inputs[0], a = i && i[0], b = i && (i[1] || i[0]);' +                       // silence still counts, so the recording keeps its true length
+  ' for (let k = 0; k < 128; k++) { this.l[this.n] = a ? a[k] : 0; this.r[this.n] = b ? b[k] : 0;' +
+  ' if (++this.n === 4096) { this.port.postMessage([this.l.slice(), this.r.slice()]); this.n = 0; } } return true; } }' +
+  " registerProcessor('jalsa-tap', JalsaTap);";
+const loadTap = () => tapP || (tapP = AC.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' }))).catch(e => { tapP = null; throw e; }));
+async function recStart() {
+  if (curSrc() !== 'own' || rec || recBusy) return;
+  const mp3 = cfg.recFmt !== 'webm';
+  recBusy = true;
+  try {
+    musicFx();
+    const feeds = [mNodes.filt, mNodes.wet, fxComp], r = { t0: 0 };
+    if (mp3) {
+      if (!AC.audioWorklet || !window.AudioWorkletNode) throw new Error('no worklet');
+      await Promise.all([loadLame(), loadTap()]);
+      const enc = new lamejs.Mp3Encoder(2, AC.sampleRate, 192), parts = [];
+      const tap = new AudioWorkletNode(AC, 'jalsa-tap', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' });
+      const i16 = f => { const o = new Int16Array(f.length); for (let k = 0; k < f.length; k++) { const v = Math.max(-1, Math.min(1, f[k])); o[k] = v < 0 ? v * 32768 : v * 32767; } return o; };
+      tap.port.onmessage = e => { if (r.done) return; const b = enc.encodeBuffer(i16(e.data[0]), i16(e.data[1])); if (b.length) parts.push(new Uint8Array(b)); };
+      feeds.forEach(n => n.connect(tap));
+      r.stop = () => {
+        r.done = true; feeds.forEach(n => { try { n.disconnect(tap); } catch {} }); tap.port.onmessage = null;
+        const b = enc.flush(); if (b.length) parts.push(new Uint8Array(b));
+        recDone(r, parts, 'audio/mpeg', '.mp3');
+      };
+    } else {
+      if (!window.MediaRecorder) throw new Error('no recorder');
+      if (!mNodes.rec) { mNodes.rec = AC.createMediaStreamDestination(); feeds.forEach(n => n.connect(mNodes.rec)); }
+      const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+      const mr = new MediaRecorder(mNodes.rec.stream, type ? { mimeType: type } : undefined), chunks = [];
+      mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      mr.onstop = () => { const kind = mr.mimeType || type || 'audio/webm'; recDone(r, chunks, kind, /mp4/.test(kind) ? '.m4a' : '.webm'); };
+      mr.start(1000); r.stop = () => mr.stop();
+    }
+    r.t0 = Date.now(); rec = r; r.timer = setInterval(drawRec, 500); drawRec();
+    msg('Recording' + (mp3 ? ' an MP3' : '') + '. Press Start party and play your set. Click Stop and save when you are done.');
+  } catch { rec = null; drawRec(); msg(mp3 ? 'An MP3 recording could not be started in this browser. Pick WebM in the box next to Record and try again.' : 'The recording could not be started in this browser.'); }
+  recBusy = false;
+}
+function recDone(r, parts, kind, ext) {
+  const d = new Date(r.t0), p = n => String(n).padStart(2, '0');
+  const name = 'Jalsa mix ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + p(d.getMinutes()) + ext;
+  if (!parts.length) { msg('Nothing was recorded.'); return; }
+  recSave(new Blob(parts, { type: kind }), name);
+  msg('Recording saved as "' + name + '" (' + r.len + '). Look in your Downloads folder.');
+}
+function recStop() { const r = rec; if (!r) return; r.len = recClock(); rec = null; clearInterval(r.timer); drawRec(); try { r.stop(); } catch {} }
+$('#recFmt').value = cfg.recFmt === 'webm' ? 'webm' : 'mp3';
+$('#recFmt').onchange = e => { cfg.recFmt = e.target.value; save(); };
+$('#recBtn').onclick = () => rec ? recStop() : recStart();
+addEventListener('beforeunload', e => { if (rec) { e.preventDefault(); e.returnValue = ''; } });      // closing the page would lose a recording that is still running
+const fxKnob = (id, key, o) => makeKnob(id, Object.assign({ get: () => mfx[key], set: v => { mfx[key] = v; applyFx(); } }, o));
+fxKnob('kBass', 'bass', { label: 'BASS', color: 'var(--accent)', min: -12, max: 12, step: 1, show: v => (v > 0 ? '+' : '') + v + ' dB' });
+fxKnob('kTreb', 'treble', { label: 'TREBLE', color: 'var(--c3)', min: -12, max: 12, step: 1, show: v => (v > 0 ? '+' : '') + v + ' dB' });
+fxKnob('kFilt', 'filter', { label: 'FILTER', color: 'var(--c4)', min: -100, max: 100, step: 5, show: v => v === 0 ? 'off' : v < 0 ? 'muffle ' + -v : 'thin ' + v });
+fxKnob('kEcho', 'echo', { label: 'ECHO', color: 'var(--accent)', min: 0, max: 100, step: 5, show: v => v + '%' });
+fxKnob('kSpeed', 'speed', { label: 'SPEED', color: 'var(--c3)', min: 75, max: 125, step: 1, show: v => v + '%' });
+$('#fxReset').onclick = () => { Object.assign(mfx, FX0); applyFx(); ['kBass', 'kTreb', 'kFilt', 'kEcho', 'kSpeed'].forEach(k => knobs[k].draw()); };
+
 // ---------- DJ desk: sound effects, made by the browser itself (no sound files) ----------
-let AC = null, fxOut = null;
+let AC = null, fxOut = null, fxComp = null;
 function audio() {
   if (!AC) {
     AC = new (window.AudioContext || window.webkitAudioContext)();
-    fxOut = AC.createGain(); const comp = AC.createDynamicsCompressor(); fxOut.connect(comp); comp.connect(AC.destination);
+    fxOut = AC.createGain(); const comp = fxComp = AC.createDynamicsCompressor(); fxOut.connect(comp); comp.connect(AC.destination);
   }
   if (AC.state === 'suspended') AC.resume();
   fxOut.gain.value = cfg.fx / 100; return AC;
@@ -1343,12 +1630,12 @@ function showFound(items, q, t) {     // t: when Google gave this answer, for a 
     m.append(a, b);
     const add = document.createElement('button'); add.className = 'small';
     const draw = () => { const have = tracks.some(t => t.vid === x.vid); add.textContent = have ? '✓ In list' : '+ Add'; add.disabled = have; };
-    add.onclick = () => { addVideo(x.vid, x.title, x.dur); save(); renderList(); msg('Added "' + x.title.slice(0, 50) + '".'); };
+    add.onclick = () => { if (notYt()) return; addVideo(x.vid, x.title, x.dur); save(); renderList(); msg('Added "' + x.title.slice(0, 50) + '".'); };
     foundDraws.push(draw); draw(); d.append(im, m, add); el.appendChild(d);
   });
 }
 async function findSongs(fresh) {     // fresh: ask YouTube even when this search is remembered
-  const q = $('#q').value.trim(); if (!q) return;
+  const q = $('#q').value.trim(); if (!q || notYt()) return;
   if (/youtu\.?be/i.test(q)) {          // a YouTube link typed into the search box: just add it
     const r = parseLink(q);
     if (r && r.vid) { addVideo(r.vid); save(); renderList(); $('#q').value = ''; msg('Added 1 song.'); return; }
@@ -1568,10 +1855,11 @@ async function addMine(p, asNew) {      // one playlist's songs go into the open
     if (!ok.length) mineMsg(ids.length ? 'None of the songs in ' + name + ' can play inside Jalsa. They are private, deleted or not allowed to play outside YouTube.' : name + ' has no songs in it.');
     else if (asNew) {
       const k = uniqName(p.title), quiet = cur >= 0 || !!orphan || !!cd;      // music is on or a countdown is set: make the list, but do not switch to it under the party
-      lists[k] = ok.map(mk);
+      lists[k] = ok.map(mk); setSrc(k, DEF_SRC);
       if (quiet) { save(); renderLists(); } else switchList(k);
       mineMsg('Made the new list "' + k + '" with ' + ok.length + (ok.length === 1 ? ' song' : ' songs') + ' from ' + name + '.' + (quiet ? ' The music was not touched: pick the list in the List box when you are ready.' : ' It is open now.') + tail);
-    } else {
+    } else if (curSrc() !== DEF_SRC) mineMsg('The list now on screen does not play from YouTube, so nothing was added to it.');      // another list came on screen while the playlist was being read
+    else {
       let added = 0, had = 0;
       ok.forEach(v => { if (tracks.some(t => t.vid === v)) had++; else { tracks.push(mk(v)); added++; } });
       save(); renderList();
@@ -1591,22 +1879,26 @@ drawMine();
 // What you save belongs to the address it was saved at, so the old address hands the lists and settings to the new one inside a link.
 // The browser opens that link itself, and the part after the # never leaves this device. The search key is never put in it.
 const HOME = 'https://jalsaparty.live/', OLD_HOME = 'mihiraritek.github.io';
-const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const numIn = (v, lo, hi, d) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi ? v : d;
 const toB64 = str => { const u = new TextEncoder().encode(str); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const fromB64 = b => { const s = atob(b.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new TextDecoder().decode(u); };
 function moveLink(base) {        // every saved list and the settings, packed into a link to the new address
   save();
   const out = {};
-  Object.entries(lists).forEach(([n, l]) => { out[n] = l.map(t => {
+  Object.entries(lists).forEach(([n, l]) => {
+    if (has(SOURCES, srcOf(n)) && SOURCES[srcOf(n)].local) return;      // music files stay on the device they were picked on
+    out[n] = l.map(t => {
     const o = { vid: t.vid, start: t.start || 0, end: t.end == null ? null : t.end };
     if (t.title) o.title = t.title; if (t.fade != null) o.fade = t.fade; if (t.shape) o.shape = t.shape; if (t.own) o.own = 1; if (t.dur > 0) o.dur = t.dur;
     return o;
   }); });
-  return (base || HOME) + '#move=' + toB64(JSON.stringify({ v: 1, cur: listName, cfg, lists: out }));
+  const d = { v: 1, cur: listName, cfg, lists: out }, src = {};
+  Object.keys(out).forEach(n => { if (srcOf(n) !== DEF_SRC) src[n] = srcOf(n); });
+  if (Object.keys(src).length) d.src = src;      // only the lists that do not play from YouTube are named, so a link made from YouTube lists is the same as it always was
+  return (base || HOME) + '#move=' + toB64(JSON.stringify(d));
 }
-function cleanTrack(x) {         // one song from a moving link, checked piece by piece: a link can be typed by anyone
-  if (!x || typeof x !== 'object' || typeof x.vid !== 'string' || !/^[\w-]{11}$/.test(x.vid)) return null;
+function cleanTrack(x, src = DEF_SRC) {         // one song from a moving link, checked piece by piece: a link can be typed by anyone
+  if (!x || typeof x !== 'object' || typeof x.vid !== 'string' || !has(SOURCES, src) || !SOURCES[src].okId(x.vid)) return null;
   const t = { vid: x.vid, title: typeof x.title === 'string' ? x.title.slice(0, 300) : '', start: numIn(x.start, 0, 86400, 0), end: numIn(x.end, 0, 86400, null) };
   const f = numIn(x.fade, 0, 15, null); if (f != null) t.fade = Math.round(f);
   if (typeof x.shape === 'string' && x.shape !== 's' && has(SHAPES, x.shape)) t.shape = x.shape;
@@ -1627,13 +1919,14 @@ function cleanCfg(c) {           // the settings from a moving link: only the se
 function takeMove(d) {           // puts what the link carries into this address, and gives back the line to show afterwards
   if (!d || d.v !== 1 || !d.lists || typeof d.lists !== 'object' || Array.isArray(d.lists)) throw new Error('not a moving link');
   const nm = n => { n = String(n).trim().slice(0, 40); return n && n !== '__proto__' ? n : 'List'; };
-  const inc = Object.entries(d.lists).filter(e => Array.isArray(e[1])).slice(0, 100).map(([n, l]) => [nm(n), l.slice(0, 5000).map(cleanTrack).filter(Boolean)]);
+  const srcIn = n => { const s = d.src && typeof d.src === 'object' && !Array.isArray(d.src) && has(d.src, n) ? d.src[n] : DEF_SRC; return typeof s === 'string' && has(SOURCES, s) && !SOURCES[s].local ? s : null; };      // a list's music source; null when this version of Jalsa does not know it, and such a list is left out
+  const inc = Object.entries(d.lists).filter(e => Array.isArray(e[1]) && srcIn(e[0])).slice(0, 100).map(([n, l]) => [nm(n), l.slice(0, 5000).map(x => cleanTrack(x, srcIn(n))).filter(Boolean), srcIn(n)]);
   const sig = l => JSON.stringify(l.map(t => [t.vid, t.start || 0, t.end == null ? null : t.end, t.fade == null ? null : t.fade, t.shape || null, !!t.own]));
   const want = typeof d.cur === 'string' ? nm(d.cur) : '', count = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
   let note;
   if (!Object.values(lists).some(l => l.length)) {        // nothing is saved at this address yet: it becomes a copy of the old one
-    if (!inc.length) inc.push(['My party', []]);
-    lists = {}; inc.forEach(([n, l]) => { lists[uniqName(n)] = l; });
+    if (!inc.length) inc.push(['My party', [], DEF_SRC]);
+    lists = {}; listInfo = {}; inc.forEach(([n, l, s]) => { const k = uniqName(n); lists[k] = l; setSrc(k, s); });
     listName = has(lists, want) ? want : Object.keys(lists)[0]; tracks = lists[listName];
     Object.assign(cfg, cleanCfg(d.cfg));
     if (cfg.allStart != null && cfg.allEnd != null && cfg.allEnd <= cfg.allStart) { cfg.allOn = false; cfg.allStart = 15; cfg.allEnd = 75; }
@@ -1642,10 +1935,10 @@ function takeMove(d) {           // puts what the link carries into this address
       : 'Your settings came over from the old address. There were no saved songs to bring.');
   } else {                                                // this address already has songs: add the lists that are not here yet, and leave the rest alone
     let added = 0, n = 0, here = 0, show = null;
-    inc.forEach(([name, l]) => {
+    inc.forEach(([name, l, s]) => {
       if (!l.length) return;
-      if (Object.keys(lists).some(k => (k === name || k.startsWith(name + ' ')) && sig(lists[k]) === sig(l))) { here++; return; }
-      const k = uniqName(name); lists[k] = l; added++; n += l.length; if (!show || name === want) show = k;
+      if (Object.keys(lists).some(k => (k === name || k.startsWith(name + ' ')) && srcOf(k) === s && sig(lists[k]) === sig(l))) { here++; return; }
+      const k = uniqName(name); lists[k] = l; setSrc(k, s); added++; n += l.length; if (!show || name === want) show = k;
     });
     if (show) { listName = show; tracks = lists[show]; }
     note = added ? 'Added ' + count(added, 'list') + ' (' + count(n, 'song') + ') from the old address.' + (here ? ' ' + (here === 1 ? '1 list was' : here + ' lists were') + ' already here.' : '') + ' The settings at this address were kept.'
@@ -1712,7 +2005,7 @@ function showHow(first) {
 function closeHow() { const d = $('#how'); if (d.close) d.close(); else d.removeAttribute('open'); }
 function trySample() {
   if (drawHow()) return;                                    // something started playing while the pop-up was open
-  if (!Array.isArray(lists[SAMPLE_NAME]) || !lists[SAMPLE_NAME].length) lists[SAMPLE_NAME] = SAMPLE.map(t => Object.assign({}, t));
+  if (!Array.isArray(lists[SAMPLE_NAME]) || !lists[SAMPLE_NAME].length) { lists[SAMPLE_NAME] = SAMPLE.map(t => Object.assign({}, t)); setSrc(SAMPLE_NAME, DEF_SRC); }
   if (listName !== SAMPLE_NAME) switchList(SAMPLE_NAME); else { save(); renderList(); }
   closeHow();
   const own = ' For your own songs, pick another list in the List box, or click New.';
@@ -1739,7 +2032,8 @@ function onYouTubeIframeAPIReady() {
     playerVars: { rel: 0, playsinline: 1, origin: location.origin },
     events: { onReady: () => { readyCount++; }, onStateChange: small ? undefined : onState, onError: small ? undefined : onError }
   });
-  players = [make('p0'), make('p1'), make('p2', true)];
+  const wasYt = players === ytPlayers;
+  ytPlayers = [make('p0'), make('p1'), make('p2', true)]; if (wasYt) players = ytPlayers;
 }
 if (location.protocol === 'file:') {
   $('#empty').textContent = 'Please open this with the "Start Jalsa" file in the same folder. YouTube will not play from a page opened by double-clicking.';
