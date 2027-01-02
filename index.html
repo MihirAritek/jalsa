@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jalsa</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<meta name="theme-color" content="#12101a">
+<meta name="theme-color" content="#0a090e">
 <script>try { const th = JSON.parse(localStorage.getItem('pm_cfg') || '{}').theme; if (th) document.documentElement.dataset.theme = th; } catch (e) {}</script>
 <style>
   /* Color themes. Every theme sets the same list of colors; the page uses the one named in data-theme on <html>.
-     bg = page, panel = cards, line = card borders, edge = borders of buttons and boxes, text, dim = quieter text, field = typing boxes,
+     bg = page, panel = cards, rim = the outline of a card, shade = the shadow under a card, line = borders inside a card,
+     edge = borders of buttons and boxes, text, dim = quieter text, field = typing boxes,
      btn = buttons, row = song rows, rowcur = the playing row, pad = effect pads, accent / accent2 / c3 / c4 = the four party colors,
-     onacc = text on top of the main color, bad = warnings, psa / psb = party-screen label colors where the usual ones are too dark for video. */
-  :root, [data-theme="midnight"] { color-scheme:dark; --bg:#12101a; --panel:#1d1a29; --line:#322d45; --edge:#322d45; --text:#f1eefb; --dim:#a39dbd; --field:#141220; --btn:#2b2640; --row:#171424; --rowcur:#241a2e; --pad:#221d33; --accent:#ff4f9a; --accent2:#7c5cff; --c3:#ffb400; --c4:#22d3c5; --onacc:#1a0612; --bad:#ff7a6b; }
-  [data-theme="marigold"] { color-scheme:dark; --bg:#1a0d10; --panel:#27141a; --line:#4b2732; --edge:#4b2732; --text:#fff4e8; --dim:#cfaea6; --field:#150a0d; --btn:#3b1d27; --row:#201016; --rowcur:#33161c; --pad:#301823; --accent:#ffa41b; --accent2:#ff4d8d; --c3:#ffd95e; --c4:#5fd6a0; --onacc:#241200; --bad:#ff8a75; }
-  [data-theme="peacock"] { color-scheme:dark; --bg:#071920; --panel:#0d262f; --line:#1f4553; --edge:#1f4553; --text:#eafbff; --dim:#93bcc7; --field:#05141a; --btn:#143744; --row:#0a2028; --rowcur:#0d3037; --pad:#11303b; --accent:#1fd6b8; --accent2:#4a97ff; --c3:#ffc857; --c4:#c08bff; --onacc:#02201a; --bad:#ff8a75; }
-  [data-theme="neon"] { color-scheme:dark; --bg:#050507; --panel:#101016; --line:#2c2c3c; --edge:#2c2c3c; --text:#f4f4ff; --dim:#a0a0b8; --field:#08080c; --btn:#1c1c28; --row:#0b0b10; --rowcur:#071c20; --pad:#16161f; --accent:#00e5ff; --accent2:#ff2bd6; --c3:#b6ff00; --c4:#ffe600; --onacc:#001a1f; --bad:#ff6b6b; }
-  [data-theme="gold"] { color-scheme:dark; --bg:#0d0c0a; --panel:#191713; --line:#3a3429; --edge:#3a3429; --text:#fbf6ea; --dim:#b8ad97; --field:#0a0907; --btn:#2a261e; --row:#12110e; --rowcur:#241d0c; --pad:#221f18; --accent:#f2c14e; --accent2:#e08e6d; --c3:#f7e7b4; --c4:#9ad1d4; --onacc:#1e1600; --bad:#ff8a75; }
-  [data-theme="daylight"] { color-scheme:light; --bg:#f5f2fa; --panel:#ffffff; --line:#cdc4df; --edge:#8a80a6; --text:#1e1730; --dim:#5f5677; --field:#f8f6fc; --btn:#ebe6f5; --row:#faf8fd; --rowcur:#ffe9f2; --pad:#f0ebf8; --accent:#d4186c; --accent2:#5a3fd8; --c3:#b06a00; --c4:#0a8a81; --onacc:#ffffff; --bad:#c62828; --psa:#ff6aa9; --psb:#ffb400; }
+     onacc = text on top of the main color, bad = warnings, psa / psb = party-screen label colors where the usual ones are too dark for video.
+     The page is kept clearly darker than the cards (lighter, in Daylight) so that the cards stand out from it. */
+  :root, [data-theme="midnight"] { color-scheme:dark; --bg:#0a090e; --panel:#221e30; --rim:#514970; --shade:rgba(0,0,0,.5); --line:#3b3551; --edge:#3b3551; --text:#f1eefb; --dim:#a39dbd; --field:#171525; --btn:#322c4b; --row:#1b172a; --rowcur:#2a1e36; --pad:#28223c; --accent:#ff4f9a; --accent2:#7c5cff; --c3:#ffb400; --c4:#22d3c5; --onacc:#1a0612; --bad:#ff7a6b; }
+  [data-theme="marigold"] { color-scheme:dark; --bg:#0e0709; --panel:#2e171e; --rim:#723c4d; --line:#582e3b; --edge:#582e3b; --text:#fff4e8; --dim:#cfaea6; --field:#190c0f; --btn:#45222e; --row:#25131a; --rowcur:#3c1a21; --pad:#381c29; --accent:#ffa41b; --accent2:#ff4d8d; --c3:#ffd95e; --c4:#5fd6a0; --onacc:#241200; --bad:#ff8a75; }
+  [data-theme="peacock"] { color-scheme:dark; --bg:#040f13; --panel:#0f2b36; --rim:#2e677c; --line:#234f5f; --edge:#234f5f; --text:#eafbff; --dim:#93bcc7; --field:#06171e; --btn:#173f4e; --row:#0b242e; --rowcur:#0f373f; --pad:#133743; --accent:#1fd6b8; --accent2:#4a97ff; --c3:#ffc857; --c4:#c08bff; --onacc:#02201a; --bad:#ff8a75; }
+  [data-theme="neon"] { color-scheme:dark; --bg:#020203; --panel:#171720; --rim:#50506d; --line:#37374b; --edge:#37374b; --text:#f4f4ff; --dim:#a0a0b8; --field:#0c0c11; --btn:#29293a; --row:#101017; --rowcur:#0a292e; --pad:#20202d; --accent:#00e5ff; --accent2:#ff2bd6; --c3:#b6ff00; --c4:#ffe600; --onacc:#001a1f; --bad:#ff6b6b; }
+  [data-theme="gold"] { color-scheme:dark; --bg:#070605; --panel:#1f1c17; --rim:#5c5241; --line:#473f32; --edge:#473f32; --text:#fbf6ea; --dim:#b8ad97; --field:#0c0b09; --btn:#332e25; --row:#161511; --rowcur:#2c230f; --pad:#29261d; --accent:#f2c14e; --accent2:#e08e6d; --c3:#f7e7b4; --c4:#9ad1d4; --onacc:#1e1600; --bad:#ff8a75; }
+  [data-theme="daylight"] { color-scheme:light; --bg:#e6e0f0; --panel:#ffffff; --rim:#b5aacd; --shade:rgba(52,36,99,.14); --line:#cdc4df; --edge:#8a80a6; --text:#1e1730; --dim:#5f5677; --field:#f8f6fc; --btn:#ebe6f5; --row:#faf8fd; --rowcur:#ffe9f2; --pad:#f0ebf8; --accent:#d4186c; --accent2:#5a3fd8; --c3:#b06a00; --c4:#0a8a81; --onacc:#ffffff; --bad:#c62828; --psa:#ff6aa9; --psb:#ffb400; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 "Segoe UI",system-ui,sans-serif; accent-color:var(--accent); }
   header { padding:14px 20px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--line); position:relative; flex-wrap:wrap; }
@@ -40,7 +42,7 @@
   @media (prefers-reduced-motion:reduce) { header.beat::after, header.beat .logo, #psBar.pop #psNow { animation:none; } header .hint { transition:none; } }
   main { display:grid; grid-template-columns:minmax(380px,1fr) minmax(460px,1.1fr); gap:18px; padding:18px 20px; }
   @media (max-width:1000px){ main { grid-template-columns:1fr; } }
-  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .panel { background:var(--panel); border:1px solid var(--rim); border-radius:12px; padding:14px; box-shadow:0 10px 28px var(--shade); }
   #stage { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; }
   #stage .layer { position:absolute; inset:0; opacity:0; transition:opacity .8s; pointer-events:none; }
   #stage .layer.on { opacity:1; pointer-events:auto; }
@@ -64,7 +66,16 @@
   .set input[type=number] { width:64px; }
   textarea { width:100%; height:74px; resize:vertical; }
   #msg { color:var(--dim); font-size:13px; min-height:18px; margin-top:6px; }
-  #list { margin-top:12px; display:flex; flex-direction:column; gap:6px; max-height:calc(100vh - 380px); overflow:auto; }
+  #list { margin-top:12px; display:flex; flex-direction:column; gap:6px; max-height:max(300px, calc(100vh - 490px)); overflow:auto; }
+  #list:empty { display:none; }
+  /* the added songs have their own card, with a box that narrows the songs shown */
+  .songs { margin-top:18px; }
+  .songs h2 { margin:0; white-space:nowrap; }
+  .songs h2 span { color:var(--dim); font-weight:400; font-size:13px; margin-left:2px; }
+  #fltNote:empty { display:none; }
+  .t[hidden] { display:none; }
+  #list.flt .n { cursor:default; }                 /* while the box narrows the list, songs cannot be moved */
+  #list.flt .n span { visibility:hidden; }
   .t { display:grid; grid-template-columns:26px 1fr auto; gap:8px; align-items:center; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--row); }
   .t.cur { border-color:var(--accent); background:var(--rowcur); }
   .t.bad .title { color:var(--bad); }
@@ -354,6 +365,14 @@
         <div class="sub" id="mineMsg" role="status"></div>
       </div>
       <div id="msg"></div>
+    </div>
+    <div class="panel songs">
+      <div class="row find">
+        <h2>Added songs <span id="songsN"></span></h2>
+        <input type="text" id="flt" placeholder="Search the added songs" aria-label="Search the added songs" autocomplete="off" title="Type part of a song's name to show only the added songs that match">
+        <button id="fltX" hidden title="Empties the search box and shows every added song again">Show all</button>
+      </div>
+      <div class="sub" id="fltNote" role="status"></div>
       <div id="list"></div>
     </div>
   </section>
@@ -416,6 +435,7 @@ const save = () => { lists[listName] = tracks; localStorage.setItem('pm_lists', 
 let players = [], readyCount = 0, active = 0, cur = -1, trans = null, fails = 0;
 let queue = [], shuf = [], seen = new Set(), hist = [], seqTrack = null, cd = null;
 let foundDraws = [];     // redraws the Add buttons of the search results when the list changes
+let flt = [], fltOf = null;     // flt = the words typed in "Search the added songs"; fltOf = the list they were typed for
 // queue = songs asked for with "Play next"; shuf = the rest of this shuffle round; seen = already played this round;
 // hist = what played before (for Previous); seqTrack = where the normal list order resumes after a request; cd = the countdown
 
@@ -619,7 +639,7 @@ function renderList() {
     d.querySelector('.me').onclick = () => { t.end = Math.floor(players[active].getCurrentTime()); save(); renderList(); };
     // drag to reorder: grab the dotted handle on the left, drop on the upper or lower half of another song
     const grip = d.querySelector('.n');
-    grip.onmousedown = () => { d.draggable = true; }; grip.onmouseup = () => { d.draggable = false; };
+    grip.onmousedown = () => { if (!flt.length) d.draggable = true; }; grip.onmouseup = () => { d.draggable = false; };
     d.ondragstart = e => { dragFrom = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); setTimeout(() => d.classList.add('dragging'), 0); };
     d.ondragend = () => { dragFrom = null; d.draggable = false; document.querySelectorAll('.t').forEach(x => x.classList.remove('dragging', 'above', 'below')); };
     d.ondragover = e => {
@@ -646,7 +666,33 @@ function renderList() {
   if (keep !== '' && keep < tracks.length) sel.value = keep;
   renderUpNext();
   foundDraws.forEach(f => f());
+  applyFilter();
 }
+
+// ---------- search the added songs: hides the songs that do not match; the list itself is not changed ----------
+const fold = s => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();     // plain small letters: accents dropped, fancy title lettering read as ordinary letters
+const fltHit = t => { const s = fold(t.title || 'youtube.com/watch?v=' + t.vid); return flt.every(w => s.includes(w)); };
+function applyFilter() {
+  const box = $('#flt');
+  if (fltOf !== tracks) { fltOf = tracks; flt = []; box.value = ''; }      // another list came on screen: start with every song showing
+  const on = flt.length > 0, rows = $('#list').children; let n = 0;
+  tracks.forEach((t, i) => {
+    const r = rows[i]; if (!r) return;
+    const hit = !on || fltHit(t); r.hidden = !hit; if (hit) n++;
+    r.querySelector('.up').disabled = r.querySelector('.dn').disabled = on;    // moving a song only makes sense while every song is showing
+    r.querySelector('.n').title = on ? 'Empty the search box to move songs up or down' : 'Drag to move this song up or down';
+  });
+  $('#list').classList.toggle('flt', on);
+  box.disabled = !tracks.length; $('#fltX').hidden = !on;
+  $('#songsN').textContent = tracks.length ? '(' + tracks.length + ')' : '';
+  $('#fltNote').textContent = !tracks.length ? 'No songs yet. Songs you add above show up here.'
+    : !on ? '' : n ? 'Showing ' + n + ' of ' + tracks.length + ' songs. Empty the search box to move songs up or down.'
+    : 'No added song matches "' + box.value.trim() + '".';
+}
+function setFilter(v) { flt = fold(v).split(/\s+/).filter(Boolean); applyFilter(); }
+$('#flt').addEventListener('input', e => setFilter(e.target.value));
+$('#flt').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.value) { e.target.value = ''; setFilter(''); } });
+$('#fltX').onclick = () => { $('#flt').value = ''; setFilter(''); $('#flt').focus(); };
 
 // ---------- what plays next: requests first, then shuffle order or list order ----------
 function upcoming(n) {
