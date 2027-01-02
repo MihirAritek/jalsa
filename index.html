@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jalsa</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
-<meta name="theme-color" content="#0a090e">
+<meta name="theme-color" content="#050408">
 <script>try { const th = JSON.parse(localStorage.getItem('pm_cfg') || '{}').theme; if (th) document.documentElement.dataset.theme = th; } catch (e) {}</script>
 <style>
   /* Color themes. Every theme sets the same list of colors; the page uses the one named in data-theme on <html>.
@@ -13,13 +13,13 @@
      edge = borders of buttons and boxes, text, dim = quieter text, field = typing boxes,
      btn = buttons, row = song rows, rowcur = the playing row, pad = effect pads, accent / accent2 / c3 / c4 = the four party colors,
      onacc = text on top of the main color, bad = warnings, psa / psb = party-screen label colors where the usual ones are too dark for video.
-     The page is kept clearly darker than the cards (lighter, in Daylight) so that the cards stand out from it. */
-  :root, [data-theme="midnight"] { color-scheme:dark; --bg:#0a090e; --panel:#221e30; --rim:#514970; --shade:rgba(0,0,0,.5); --line:#3b3551; --edge:#3b3551; --text:#f1eefb; --dim:#a39dbd; --field:#171525; --btn:#322c4b; --row:#1b172a; --rowcur:#2a1e36; --pad:#28223c; --accent:#ff4f9a; --accent2:#7c5cff; --c3:#ffb400; --c4:#22d3c5; --onacc:#1a0612; --bad:#ff7a6b; }
-  [data-theme="marigold"] { color-scheme:dark; --bg:#0e0709; --panel:#2e171e; --rim:#723c4d; --line:#582e3b; --edge:#582e3b; --text:#fff4e8; --dim:#cfaea6; --field:#190c0f; --btn:#45222e; --row:#25131a; --rowcur:#3c1a21; --pad:#381c29; --accent:#ffa41b; --accent2:#ff4d8d; --c3:#ffd95e; --c4:#5fd6a0; --onacc:#241200; --bad:#ff8a75; }
-  [data-theme="peacock"] { color-scheme:dark; --bg:#040f13; --panel:#0f2b36; --rim:#2e677c; --line:#234f5f; --edge:#234f5f; --text:#eafbff; --dim:#93bcc7; --field:#06171e; --btn:#173f4e; --row:#0b242e; --rowcur:#0f373f; --pad:#133743; --accent:#1fd6b8; --accent2:#4a97ff; --c3:#ffc857; --c4:#c08bff; --onacc:#02201a; --bad:#ff8a75; }
-  [data-theme="neon"] { color-scheme:dark; --bg:#020203; --panel:#171720; --rim:#50506d; --line:#37374b; --edge:#37374b; --text:#f4f4ff; --dim:#a0a0b8; --field:#0c0c11; --btn:#29293a; --row:#101017; --rowcur:#0a292e; --pad:#20202d; --accent:#00e5ff; --accent2:#ff2bd6; --c3:#b6ff00; --c4:#ffe600; --onacc:#001a1f; --bad:#ff6b6b; }
-  [data-theme="gold"] { color-scheme:dark; --bg:#070605; --panel:#1f1c17; --rim:#5c5241; --line:#473f32; --edge:#473f32; --text:#fbf6ea; --dim:#b8ad97; --field:#0c0b09; --btn:#332e25; --row:#161511; --rowcur:#2c230f; --pad:#29261d; --accent:#f2c14e; --accent2:#e08e6d; --c3:#f7e7b4; --c4:#9ad1d4; --onacc:#1e1600; --bad:#ff8a75; }
-  [data-theme="daylight"] { color-scheme:light; --bg:#e6e0f0; --panel:#ffffff; --rim:#b5aacd; --shade:rgba(52,36,99,.14); --line:#cdc4df; --edge:#8a80a6; --text:#1e1730; --dim:#5f5677; --field:#f8f6fc; --btn:#ebe6f5; --row:#faf8fd; --rowcur:#ffe9f2; --pad:#f0ebf8; --accent:#d4186c; --accent2:#5a3fd8; --c3:#b06a00; --c4:#0a8a81; --onacc:#ffffff; --bad:#c62828; --psa:#ff6aa9; --psb:#ffb400; }
+     The page is kept much darker than the cards in every theme, Daylight included, so that the cards stand out from it. */
+  :root, [data-theme="midnight"] { color-scheme:dark; --bg:#050408; --panel:#332d4e; --rim:#6c6296; --shade:rgba(0,0,0,.5); --line:#514970; --edge:#514970; --text:#f1eefb; --dim:#a39dbd; --field:#211d35; --btn:#453d68; --row:#2a2442; --rowcur:#3e2c4f; --pad:#393056; --accent:#ff4f9a; --accent2:#7c5cff; --c3:#ffb400; --c4:#22d3c5; --onacc:#1a0612; --bad:#ff7a6b; }
+  [data-theme="marigold"] { color-scheme:dark; --bg:#070405; --panel:#4c2631; --rim:#9d526a; --line:#753d4f; --edge:#753d4f; --text:#fff4e8; --dim:#cfaea6; --field:#33181f; --btn:#673344; --row:#3d202b; --rowcur:#5a2731; --pad:#532a3d; --accent:#ffa41b; --accent2:#ff4d8d; --c3:#ffd95e; --c4:#5fd6a0; --onacc:#241200; --bad:#ff8a75; }
+  [data-theme="peacock"] { color-scheme:dark; --bg:#02080a; --panel:#133744; --rim:#337189; --line:#265667; --edge:#265667; --text:#eafbff; --dim:#93bcc7; --field:#0a2530; --btn:#1b495b; --row:#0e2e3a; --rowcur:#12434c; --pad:#174251; --accent:#1fd6b8; --accent2:#4a97ff; --c3:#ffc857; --c4:#c08bff; --onacc:#02201a; --bad:#ff8a75; }
+  [data-theme="neon"] { color-scheme:dark; --bg:#010102; --panel:#2e2e41; --rim:#646489; --line:#4b4b66; --edge:#4b4b66; --text:#f4f4ff; --dim:#a0a0b8; --field:#1d1d28; --btn:#3f3f58; --row:#252534; --rowcur:#0e3b41; --pad:#35354a; --accent:#00e5ff; --accent2:#ff2bd6; --c3:#b6ff00; --c4:#ffe600; --onacc:#001a1f; --bad:#ff6b6b; }
+  [data-theme="gold"] { color-scheme:dark; --bg:#040303; --panel:#363128; --rim:#746852; --line:#574e3e; --edge:#574e3e; --text:#fbf6ea; --dim:#b8ad97; --field:#23201a; --btn:#494235; --row:#2a2821; --rowcur:#433617; --pad:#3e3a2c; --accent:#f2c14e; --accent2:#e08e6d; --c3:#f7e7b4; --c4:#9ad1d4; --onacc:#1e1600; --bad:#ff8a75; }
+  [data-theme="daylight"] { color-scheme:light; --bg:#d8d0e8; --panel:#ffffff; --rim:#a89cc5; --shade:rgba(52,36,99,.14); --line:#c6bcdb; --edge:#8a80a6; --text:#1e1730; --dim:#5f5677; --field:#f8f6fc; --btn:#ebe6f5; --row:#faf8fd; --rowcur:#ffe9f2; --pad:#f0ebf8; --accent:#d4186c; --accent2:#5a3fd8; --c3:#b06a00; --c4:#0a8a81; --onacc:#ffffff; --bad:#c62828; --psa:#ff6aa9; --psb:#ffb400; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 "Segoe UI",system-ui,sans-serif; accent-color:var(--accent); }
   header { padding:14px 20px; display:flex; align-items:center; gap:14px; border-bottom:1px solid var(--line); position:relative; flex-wrap:wrap; }
@@ -102,7 +102,7 @@
   .t .acts button.q.on { background:var(--accent); border-color:var(--accent); color:var(--onacc); }
   #cdOver { position:absolute; inset:0; display:none; align-items:center; justify-content:center; pointer-events:none; z-index:5; font-weight:800; color:#fff; text-shadow:0 0 40px #000, 0 0 10px #000; font-size:clamp(90px, 20vw, 420px); line-height:1; }
   #cdOver.small { align-items:flex-start; justify-content:flex-end; font-size:30px; padding:14px 18px; }
-  #cdInfo { color:var(--accent); font-size:13px; }
+  #cdInfo { color:var(--accent); color:color-mix(in srgb, var(--accent) 75%, var(--text)); font-size:13px; }
   /* party screen: the stage in full screen, with the song title and what is next in large type */
   #psBar { display:none; --u:min(1vh, .5625vw); }   /* one unit = 1% of screen height, capped for narrow screens */
   #stage.ps { aspect-ratio:auto; width:100vw; height:100vh; border-radius:0; }
@@ -167,7 +167,7 @@
   .keybox { margin-top:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--row); font-size:13px; }
   .keybox ol { margin:6px 0 8px; padding-left:20px; }
   .keybox li { margin:4px 0; }
-  .keybox a, #fnote a { color:var(--accent); }
+  .keybox a, #fnote a { color:var(--accent); color:color-mix(in srgb, var(--accent) 75%, var(--text)); }
   .keybox .row { margin-top:8px; }
   #keyIn { flex:1; min-width:200px; -webkit-text-security:disc; }
   #fnote { color:var(--dim); font-size:13px; margin-top:6px; }
